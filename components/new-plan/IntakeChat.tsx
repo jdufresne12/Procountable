@@ -5,6 +5,7 @@ import { DefaultChatTransport } from "ai"
 import { useState } from "react"
 import type { IntakeUIMessage } from "@/lib/ai/intake-tools"
 import { intakeFields, missingIntakeFields, type Intake } from "@/lib/ai/intake"
+import { darkButton } from "../plans/bits"
 
 const chipsFor: Partial<Record<keyof Intake, string[]>> = {
     level: ["Brand new", "Some experience", "Pretty comfortable"],
@@ -26,9 +27,12 @@ type Props = {
     id: string
     initialMessages: IntakeUIMessage[]
     initialIntake: Partial<Intake>
+    onDraftRequest: () => void
+    drafting: boolean
+    hasDraft: boolean
 }
 
-export default function DevChat({ id, initialMessages, initialIntake }: Props) {
+export default function IntakeChat({ id, initialMessages, initialIntake, onDraftRequest, drafting, hasDraft }: Props) {
     const [input, setInput] = useState("")
     const { messages, sendMessage, status } = useChat<IntakeUIMessage>({
         id,
@@ -52,7 +56,7 @@ export default function DevChat({ id, initialMessages, initialIntake }: Props) {
     }
 
     return (
-        <main className="mx-auto grid max-w-5xl gap-6 p-8 md:grid-cols-[1fr_280px]">
+        <section aria-label="Intake chat" className="flex flex-col gap-4">
             <section className="flex flex-col gap-3">
                 {messages.map((m) => (
                     <div
@@ -88,6 +92,12 @@ export default function DevChat({ id, initialMessages, initialIntake }: Props) {
                     </div>
                 )}
 
+                {missing.length === 0 && !hasDraft && (
+                    <button type="button" onClick={onDraftRequest} disabled={drafting || status !== "ready"} className={darkButton}>
+                        {drafting ? "Drafting…" : "Draft my plan"}
+                    </button>
+                )}
+
                 <form onSubmit={(e) => { e.preventDefault(); send(input) }}>
                     <input
                         value={input}
@@ -98,19 +108,6 @@ export default function DevChat({ id, initialMessages, initialIntake }: Props) {
                 </form>
                 <p className="text-xs text-slate-500">status: {status}</p>
             </section>
-
-            <aside className="rounded-2xl border border-slate-200 p-4 text-sm">
-                <h2 className="mb-2 font-bold">Intake</h2>
-                <dl className="flex flex-col gap-1">
-                    {intakeFields.map((f) => (
-                        <div key={f} className="flex justify-between gap-2">
-                            <dt className="text-slate-500">{f}</dt>
-                            <dd className="text-right">{intake[f] === undefined ? "—" : String(intake[f])}</dd>
-                        </div>
-                    ))}
-                </dl>
-                {missing.length === 0 && <p className="mt-3 font-semibold text-mint-ink">Ready to draft</p>}
-            </aside>
-        </main>
+        </section>
     )
 }

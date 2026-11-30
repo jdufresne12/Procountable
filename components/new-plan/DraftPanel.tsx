@@ -1,0 +1,142 @@
+"use client"
+
+import { useState } from "react"
+import { Pencil, RefreshCcw } from "lucide-react"
+import type { DeepPartial } from "ai"
+import type { Outline } from "@/lib/ai/outline"
+import { card, focusRing, primaryButton, secondaryButton } from "@/components/plans/bits"
+
+type Props = {
+    outline: DeepPartial<Outline> | undefined
+    streaming: boolean
+    problems: string[]
+    onRegenerate: (note?: string) => void
+    onStop: () => void
+    onSaveSection: (index: number, edit: { title: string; summary: string }) => Promise<string | null>
+}
+
+export default function DraftPanel({ outline, streaming, problems, onRegenerate, onStop, onSaveSection }: Props) {
+    const [note, setNote] = useState("")
+    const sections = outline?.sections ?? []
+    const totalHours = Math.round(sections.reduce((sum, s) => sum + (s?.minutes ?? 0), 0) / 60)
+
+    return (
+        <section aria-labelledby="draft-heading" aria-busy={streaming} className={`${card} flex flex-col gap-5 p-6`}>
+            <div className="flex items-start justify-between gap-3">
+                <h2 id="draft-heading" className="font-heading text-2xl font-bold">
+                    {outline?.name ?? "Drafting your plan…"}
+                </h2>
+                <span className="shrink-0 rounded-full bg-sun px-3 py-1 text-xs font-bold text-slate-950">
+                    {streaming ? "Writing…" : "Draft"}
+                </span>
+            </div>
+            {outline?.goal && <p className="text-[15px] leading-relaxed text-slate-600">{outline.goal}</p>}
+
+            {outline?.fits === false && outline.fitNote && (
+                <p className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{outline.fitNote}</p>
+            )}
+
+            <dl className="grid grid-cols-3 gap-2">
+                <Stat label="Length" value={outline?.weeks ? `${outline.weeks} weeks` : "…"} tone="bg-brand-soft" />
+                <Stat label="Sections" value={String(sections.length)} tone="bg-sun-soft" />
+                <Stat label="Total" value={`${totalHours} hrs`} tone="bg-coral-soft" />
+            </dl>
+
+            <ol className="flex flex-col gap-2">
+                {sections.map((s, i) => (
+                    <SectionRow key={i} index={i} section={s} editable={!streaming} onSave={onSaveSection} />
+                ))}
+            </ol>
+
+            {problems.length > 0 && (
+                <ul className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">
+                    {problems.map((p) => <li key={p}>{p}</li>)}
+                </ul>
+            )}
+
+            {streaming ? (
+                <button type="button" onClick={onStop} className={secondaryButton}>Stop</button>
+            ) : (
+                <div className="flex flex-col gap-2">
+                    <label htmlFor="revise-note" className="text-xs font-bold tracking-[0.08em] text-slate-500 uppercase">
+                        Ask for changes
+                    </label>
+                    <input
+                        id="revise-note"
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="e.g. more hands-on practice"
+                        className="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled className={`${primaryButton} flex-1 opacity-50`}>
+                            Commit plan (milestone 5)
+                        </button>
+                        <button type="button" onClick={() => { onRegenerate(note || undefined); setNote("") }} className={secondaryButton}>
+                            <RefreshCcw className="size-4" aria-hidden="true" />
+                            {note ? "Revise" : "Regenerate"}
+                        </button>
+                    </div>
+                </div>
+            )}
+        </section>
+    )
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
+    return (
+        <div className={`rounded-2xl p-3 ${tone}`}>
+            <dt className="text-xs text-slate-700">{label}</dt>
+            <dd className="font-heading text-xl font-bold">{value}</dd>
+        </div>
+    )
+}
+
+function SectionRow({ index, section, editable, onSave }: {
+    index: number
+    section: DeepPartial<Outline>["sections"] extends (infer T)[] | undefined ? T : never
+    editable: boolean
+    onSave: Props["onSaveSection"]
+}) {
+    const [editing, setEditing] = useState(false)
+    const [title, setTitle] = useState(section?.title ?? "")
+    const [summary, setSummary] = useState(section?.summary ?? "")
+    const [error, setError] = useState<string | null>(null)
+
+    if (editing)
+        return (
+            <li className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3">
+                <input aria-label="Section title" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 font-semibold" />
+                <input aria-label="Section summary" value={summary} onChange={(e) => setSummary(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+                {error && <p className="text-xs text-coral-ink">{error}</p>}
+                <div className="flex gap-2">
+                    <button type="button" className={primaryButton} onClick={async () => {
+                        const problem = await onSave(index, { title, summary })
+                        if (problem) setError(problem)
+                        else setEditing(false)
+                    }}>Save</button>
+                    <button type="button" className={secondaryButton} onClick={() => setEditing(false)}>Cancel</button>
+                </div>
+            </li>
+        )
+
+    return (
+        <li className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-950 font-heading text-sm font-bold text-white">{index + 1}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[15px] font-semibold">{section?.title ?? "…"}</span>
+                <span className="truncate text-[13px] text-slate-500">{section?.summary ?? ""}</span>
+            </span>
+            {section?.week && (
+                <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-bold">Week {section.week}</span>
+            )}
+            {editable && (
+                <button type="button" aria-label={`Edit ${section?.title ?? "section"}`} onClick={() => {
+                    setTitle(section?.title ?? ""); setSummary(section?.summary ?? ""); setError(null); setEditing(true)
+                }} className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 ${focusRing}`}>
+                    <Pencil className="size-4" aria-hidden="true" />
+                </button>
+            )}
+        </li>
+    )
+}

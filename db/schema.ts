@@ -4,6 +4,7 @@ import {
 } from "drizzle-orm/pg-core"
 import type { UIMessage } from "ai"
 import type { Intake } from "@/lib/ai/intake"
+import type { Outline } from "@/lib/ai/outline"
 
 // _______ ENUMS _______
 export const draftStatus = pgEnum("draft_status", ["intake", "outlined", "committed", "abandoned"])
@@ -52,7 +53,7 @@ export const planDrafts = snakeCase.table("plan_drafts",
         status: draftStatus().notNull().default("intake"),
         messages: jsonb().$type<UIMessage[]>().notNull().default([]),
         intake: jsonb().$type<Partial<Intake>>().notNull().default({}),
-        draft: jsonb().$type<Record<string, unknown>>(),                        // the outline, milestone 4
+        draft: jsonb().$type<Outline>(),
         planId: text().references(() => plans.id, { onDelete: "set null" }),   // set on commit, milestone 5
         ...timestamps,
     },

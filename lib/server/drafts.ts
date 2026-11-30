@@ -6,6 +6,7 @@ import { db } from "@/db"
 import { planDrafts } from "@/db/schema"
 import { requireUserId } from "./auth"
 import { Intake } from "../ai/intake"
+import { Outline } from "../ai/outline"
 
 export const createDraft = async () => {
     const userId = await requireUserId()
@@ -52,4 +53,11 @@ export const mergeDraftIntake = async (userId: string, draftId: string, patch: P
 
     if (!row) throw new Error("Draft not found")
     return row.intake
+}
+
+export const saveDraftOutline = async (userId: string, draftId: string, outline: Outline) => {
+    await db
+        .update(planDrafts)
+        .set({ draft: outline, status: "outlined" })
+        .where(and(eq(planDrafts.id, draftId), eq(planDrafts.userId, userId)))
 }
