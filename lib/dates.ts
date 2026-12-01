@@ -1,5 +1,34 @@
 // Date helpers that take an explicit time zone
 
+export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+
+// All dates here are "YYYY-MM-DD" strings, handled in UTC so no time zone can shift them a day.
+export function addDays(date: string, days: number) {
+    const d = new Date(`${date}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + days)
+    return d.toISOString().slice(0, 10)
+}
+
+export function weekdayOf(date: string): Weekday {
+    // getUTCDay: Sunday = 0. Shift so Monday = 0, matching WEEKDAYS.
+    return WEEKDAYS[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7]
+}
+
+// Today's date where the user is, e.g. "2026-11-30". en-CA happens to format as YYYY-MM-DD.
+export function todayIn(timeZone: string) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+}
+
+export function isTimeZone(value: string) {
+    try {
+        new Intl.DateTimeFormat("en-US", { timeZone: value })
+        return true
+    } catch {
+        return false
+    }
+}
+
 export function getCurrentWeek() {
     const today = new Date()
     const dayOfWeek = today.getDay()

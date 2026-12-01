@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Pencil, RefreshCcw } from "lucide-react"
 import type { DeepPartial } from "ai"
 import type { Outline } from "@/lib/ai/outline"
+import { defaultPlanRules, type PlanRules } from "@/lib/plans/rules"
 import { card, focusRing, primaryButton, secondaryButton } from "@/components/plans/bits"
 
 type Props = {
@@ -13,10 +14,13 @@ type Props = {
     onRegenerate: (note?: string) => void
     onStop: () => void
     onSaveSection: (index: number, edit: { title: string; summary: string }) => Promise<string | null>
+    onCommit: (rules: PlanRules) => void
+    committing: boolean
 }
 
-export default function DraftPanel({ outline, streaming, problems, onRegenerate, onStop, onSaveSection }: Props) {
+export default function DraftPanel({ outline, streaming, problems, onRegenerate, onStop, onSaveSection, onCommit, committing }: Props) {
     const [note, setNote] = useState("")
+    const [rules, setRules] = useState<PlanRules>(defaultPlanRules)
     const sections = outline?.sections ?? []
     const totalHours = Math.round(sections.reduce((sum, s) => sum + (s?.minutes ?? 0), 0) / 60)
 
@@ -54,6 +58,28 @@ export default function DraftPanel({ outline, streaming, problems, onRegenerate,
                 </ul>
             )}
 
+            <fieldset className="flex flex-col gap-1">
+                <legend className="mb-2 text-xs font-bold tracking-[0.08em] text-slate-500 uppercase">Plan rules</legend>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                    <input type="checkbox" checked={rules.masteryCheck} className="size-5 accent-brand"
+                        onChange={(e) => setRules({ ...rules, masteryCheck: e.target.checked })} />
+                    Mastery interview before each new section
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                    <input type="checkbox" checked={rules.reminderTime !== null} className="size-5 accent-brand"
+                        onChange={(e) => setRules({ ...rules, reminderTime: e.target.checked ? "19:30" : null })} />
+                    Email reminder each study day at
+                    <input type="time" aria-label="Reminder time" value={rules.reminderTime ?? "19:30"} disabled={rules.reminderTime === null}
+                        onChange={(e) => setRules({ ...rules, reminderTime: e.target.value })}
+                        className="rounded-lg border border-slate-200 px-2 py-1 text-sm disabled:opacity-50" />
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                    <input type="checkbox" checked={rules.allowSkipping} className="size-5 accent-brand"
+                        onChange={(e) => setRules({ ...rules, allowSkipping: e.target.checked })} />
+                    Allow skipping a section (logged)
+                </label>
+            </fieldset>
+
             {streaming ? (
                 <button type="button" onClick={onStop} className={secondaryButton}>Stop</button>
             ) : (
@@ -69,8 +95,8 @@ export default function DraftPanel({ outline, streaming, problems, onRegenerate,
                         className="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm"
                     />
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled className={`${primaryButton} flex-1 opacity-50`}>
-                            Commit plan (milestone 5)
+                        <button type="button" onClick={() => onCommit(rules)} disabled={committing} className={`${primaryButton} flex-1`}>
+                            {committing ? "Creating your plan…" : "Commit plan"}
                         </button>
                         <button type="button" onClick={() => { onRegenerate(note || undefined); setNote("") }} className={secondaryButton}>
                             <RefreshCcw className="size-4" aria-hidden="true" />

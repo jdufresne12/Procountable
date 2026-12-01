@@ -1,0 +1,181 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7b7148a4-0a74-40a0-94e1-5e3de529dcb1",
+  "prevIds": [
+    "07b46e42-0fd9-4c83-b182-8a5dafc85774"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "section_content_status"
+      ],
+      "writes": [
+        "s|enum|public.section_content_status",
+        "n|enum|public.section_content_status",
+        "e|enum|public.section_content_status",
+        "n|type|public.section_content_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "plans",
+        "study_days"
+      ],
+      "writes": [
+        "s|col|public.plans.study_days",
+        "n|col|public.plans.study_days",
+        "e|col|public.plans.study_days"
+      ],
+      "reads": [
+        "n|tbl|public.plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "plans",
+        "timezone"
+      ],
+      "writes": [
+        "s|col|public.plans.timezone",
+        "n|col|public.plans.timezone",
+        "e|col|public.plans.timezone"
+      ],
+      "reads": [
+        "n|tbl|public.plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sections",
+        "content_status"
+      ],
+      "writes": [
+        "s|col|public.sections.content_status",
+        "n|col|public.sections.content_status",
+        "e|col|public.sections.content_status"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public",
+        "n|enum|public.section_content_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sections",
+        "content_error"
+      ],
+      "writes": [
+        "s|col|public.sections.content_error",
+        "n|col|public.sections.content_error",
+        "e|col|public.sections.content_error"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "section_content_status",
+        "values": [
+          "pending",
+          "generating",
+          "ready",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plans",
+        "name": "study_days",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\"]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plans",
+        "name": "timezone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'America/New_York'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "content_status",
+        "type": "section_content_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "content_error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

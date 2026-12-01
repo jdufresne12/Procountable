@@ -6,6 +6,13 @@ import { requireUserId } from "@/lib/server/auth"
 import { createDraft, getDraft, saveDraftOutline } from "@/lib/server/drafts"
 import { intakeSchema } from "@/lib/ai/intake"
 import { checkOutline, outlineSchema, outlineSectionSchema, type Outline } from "@/lib/ai/outline"
+import { and, eq } from "drizzle-orm"
+import { revalidatePath } from "next/cache"
+import { db } from "@/db"
+import { plans, sections, scheduleEntries, planDrafts } from "@/db/schema"
+import { addDays, isTimeZone, todayIn } from "@/lib/dates"
+import { buildSchedule } from "@/lib/plans/schedule"
+import { planRulesSchema } from "@/lib/plans/rules"
 
 type SaveResult = { ok: true; outline: Outline } | { ok: false; problems: string[] }
 
@@ -13,6 +20,8 @@ export async function startDraft() {
     const id = await createDraft()
     redirect(`/your-plans/new?draft=${id}`)
 }
+
+// ______OUTLINE/DRAFTING______
 
 export async function saveOutline(draftId: string, input: unknown): Promise<SaveResult> {
     const userId = await requireUserId()
@@ -49,4 +58,108 @@ export async function updateOutlineSection(draftId: string, index: number, input
     const outline = { ...draft.draft, sections }
     await saveDraftOutline(userId, id, outline)
     return { ok: true, outline }
+}
+
+
+// ______COMMIT/CREATE______
+
+const commitSchema = z.object({
+    rules: planRulesSchema,
+    timezone: z.string().refine(isTimeZone, "Unknown time zone"),
+})
+
+class AlreadyCommitted extends Error { }
+
+export async function commitDraft(draftId: string, input: unknown): Promise<{ ok: false; error: string }> {
+    const userId = await requireUserId()
+    const id = z.uuid().parse(draftId)
+
+    const body = commitSchema.safeParse(input)
+    if (!body.success) return { ok: false, error: "Those plan settings aren't valid." }
+
+    const draft = await getDraft(id)
+    if (!draft) return { ok: false, error: "Draft not found." }
+
+    // Already committed (double click, back button): just go to the plan
+    if (draft.status === "committed" && draft.planId) redirect(`/your-plans/${draft.planId}`)
+
+    const intake = intakeSchema.safeParse(draft.intake)
+    const outline = outlineSchema.safeParse(draft.draft)
+    if (!intake.success || !outline.success) return { ok: false, error: "Finish the draft before committing." }
+
+    const { rules, timezone } = body.data
+    const startDate = todayIn(timezone)
+    const endDate = addDays(startDate, outline.data.weeks * 7 - 1)
+    const planId = crypto.randomUUID()
+
+    const schedule = buildSchedule({
+        sections: outline.data.sections.map((s, i) => ({ number: i + 1, week: s.week, minutes: s.minutes })),
+        startDate,
+        weeks: outline.data.weeks,
+        studyDays: intake.data.studyDays,
+        hoursPerWeek: intake.data.hoursPerWeek,
+    })
+
+    try {
+        await db.transaction(async (tx) => {
+            await tx.insert(plans).values({
+                id: planId,
+                userId,
+                name: outline.data.name,
+                goal: outline.data.goal,
+                startDate,
+                endDate,
+                hoursPerWeek: intake.data.hoursPerWeek,
+                studyDays: intake.data.studyDays,
+                timezone,
+                rules,
+            })
+
+            const inserted = await tx
+                .insert(sections)
+                .values(outline.data.sections.map((s, i) => ({
+                    planId,
+                    number: i + 1,
+                    title: s.title,
+                    summary: s.summary,
+                    week: s.week,
+                    minutes: s.minutes,
+                    objectives: s.objectives,
+                    status: i === 0 ? ("current" as const) : ("locked" as const),
+                    currentStep: i === 0 ? ("learn" as const) : null,
+                })))
+                .returning({ id: sections.id, number: sections.number })
+
+            const sectionIdByNumber = new Map(inserted.map((s) => [s.number, s.id]))
+
+            await tx.insert(scheduleEntries).values(schedule.map((e) => ({
+                userId,
+                planId,
+                sectionId: sectionIdByNumber.get(e.sectionNumber)!,
+                date: e.date,
+                minutes: e.minutes,
+                step: e.step,
+            })))
+
+            // Claim the draft LAST, and only if it's still "outlined".
+            // If another click got here first, this updates nothing and we roll everything back.
+            const [claimed] = await tx
+                .update(planDrafts)
+                .set({ status: "committed", planId })
+                .where(and(eq(planDrafts.id, id), eq(planDrafts.userId, userId), eq(planDrafts.status, "outlined")))
+                .returning({ id: planDrafts.id })
+
+            if (!claimed) throw new AlreadyCommitted()
+        })
+    } catch (error) {
+        if (error instanceof AlreadyCommitted) {
+            const latest = await getDraft(id)
+            if (latest?.planId) redirect(`/your-plans/${latest.planId}`)
+        }
+        throw error
+    }
+
+    revalidatePath("/")
+    revalidatePath("/your-plans")
+    redirect(`/your-plans/${planId}`)
 }

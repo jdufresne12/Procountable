@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 import { getDraft } from "@/lib/server/drafts"
 import { startDraft } from "./actions"
@@ -22,6 +22,7 @@ export default async function NewPlanPage(props: PageProps<"/your-plans/new">) {
         if (!draftId.success) notFound()
         const draft = await getDraft(draftId.data)
         if (!draft) notFound()
+        if (draft.status === "committed" && draft.planId) redirect(`/your-plans/${draft.planId}`)
 
         content = (
             <NewPlanWorkspace

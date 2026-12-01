@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { WEEKDAYS } from "../dates"
 
 // Field order matters: the AI asks about missing fields in this order,
 // and the chips under the chat follow the same order.
@@ -8,7 +9,7 @@ export const intakeSchema = z.object({
     level: z.enum(["new", "some", "comfortable"]).describe("Their current level with the topic"),
     hoursPerWeek: z.number().int().min(1).max(40).describe("Hours they can study per week"),
     studyDays: z
-        .array(z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]))
+        .array(z.enum(WEEKDAYS))
         .min(1)
         .describe("Days of the week they study"),
     weeks: z.number().int().min(1).max(26).describe("How many weeks the plan lasts"),

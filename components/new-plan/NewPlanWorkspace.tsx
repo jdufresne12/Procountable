@@ -6,6 +6,9 @@ import { outlineSchema, type Outline } from "@/lib/ai/outline"
 import type { Intake } from "@/lib/ai/intake"
 import type { IntakeUIMessage } from "@/lib/ai/intake-tools"
 import { saveOutline, updateOutlineSection } from "@/app/your-plans/new/actions"
+import { useTransition } from "react"
+import { commitDraft } from "@/app/your-plans/new/actions"
+import type { PlanRules } from "@/lib/plans/rules"
 import IntakeChat from "./IntakeChat"
 import DraftPanel from "./DraftPanel"
 
@@ -15,6 +18,7 @@ export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, init
     initialIntake: Partial<Intake>
     initialOutline: Outline | null
 }) {
+    const [committing, startCommit] = useTransition()
     const [outline, setOutline] = useState<Outline | null>(initialOutline)
     const [problems, setProblems] = useState<string[]>([])
     const retried = useRef(false)
@@ -55,6 +59,15 @@ export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, init
         return null
     }
 
+    function commit(rules: PlanRules) {
+        startCommit(async () => {
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+            const result = await commitDraft(draftId, { rules, timezone })
+            // On success the action redirects, so we only get here on failure
+            if (result && !result.ok) setProblems([result.error])
+        })
+    }
+
     // On phones the panel lands below the chat, so bring it into view when drafting starts
     useEffect(() => {
         if (isLoading) panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -82,6 +95,8 @@ export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, init
                         onRegenerate={generate}
                         onStop={stop}
                         onSaveSection={saveSection}
+                        onCommit={commit}
+                        committing={committing}
                     />
                 </div>
             )}

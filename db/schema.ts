@@ -5,6 +5,8 @@ import {
 import type { UIMessage } from "ai"
 import type { Intake } from "@/lib/ai/intake"
 import type { Outline } from "@/lib/ai/outline"
+import { Weekday } from "@/lib/dates"
+import { PlanRules } from "@/lib/plans/rules"
 
 // _______ ENUMS _______
 export const draftStatus = pgEnum("draft_status", ["intake", "outlined", "committed", "abandoned"])
@@ -12,6 +14,7 @@ export const masteryOutcome = pgEnum("mastery_outcome", ["pass", "pass-with-gaps
 export const planColor = pgEnum("plan_color", ["violet", "sun", "coral"])
 export const planLifecycle = pgEnum("plan_lifecycle", ["active", "paused", "completed"])
 export const planSchedule = pgEnum("plan_schedule", ["on-track", "behind"])
+export const sectionContentStatus = pgEnum("section_content_status", ["pending", "generating", "ready", "failed"])
 export const sectionStatus = pgEnum("section_status", ["done", "current", "locked"])
 export const sectionStep = pgEnum("section_step", ["learn", "practice", "check"])
 
@@ -35,11 +38,11 @@ export const plans = snakeCase.table("plans",
         startDate: date({ mode: "string" }).notNull(),
         endDate: date({ mode: "string" }).notNull(),
         hoursPerWeek: integer().notNull(),
+        studyDays: jsonb().$type<Weekday[]>().notNull().default(["mon", "tue", "wed", "thu", "fri"]),
         pausedOn: date({ mode: "string" }),
         completedOn: date({ mode: "string" }),
-        rules: jsonb()
-            .$type<{ masteryCheck: boolean; reminderTime: string | null; allowSkipping: boolean }>()
-            .notNull(),
+        rules: jsonb().$type<PlanRules>().notNull(),
+        timezone: text().notNull().default("America/New_York"),
         ...timestamps,
     },
     (t) => [index().on(t.userId)],
@@ -71,7 +74,9 @@ export const sections = snakeCase.table("sections",
         week: integer().notNull(),
         minutes: integer().notNull(),
         status: sectionStatus().notNull().default("locked"),
-        currentStep: sectionStep(),     // null except on the current section     
+        currentStep: sectionStep(),
+        contentStatus: sectionContentStatus().notNull().default("pending"),
+        contentError: text(),
         objectives: jsonb().$type<string[]>().notNull().default([]),
         lesson: jsonb().$type<LessonBlock[]>(),
         resources: jsonb().$type<LessonResource[]>().notNull().default([]),
