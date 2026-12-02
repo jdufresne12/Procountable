@@ -7,6 +7,7 @@ import { Breadcrumbs, PlanSwatch, card, focusRing, primaryButton } from "@/compo
 import LessonFlow from "@/components/lesson/LessonFlow"
 import { getPlanSummary } from "@/lib/server/plans"
 import { getSection } from "@/lib/server/sections"
+import { PreparingLesson } from "@/components/lesson/PreparingLesson"
 
 export default async function SectionPage(props: PageProps<"/your-plans/[planId]/section/[sectionId]">) {
     const { planId, sectionId } = await props.params
@@ -97,6 +98,12 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                         </Link>
                     )}
                 </section>
+            ) : content.contentStatus !== "ready" ? (
+                <PreparingLesson
+                    sectionId={content.id}
+                    status={content.contentStatus}
+                    error={content.contentError}
+                />
             ) : (
                 <LessonFlow
                     key={`${plan.id}-${section.number}`}

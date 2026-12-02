@@ -46,6 +46,7 @@ type LessonResource = {
     title: string
     meta: string // "14 min", "Easy · LeetCode", …
     url: string
+    note?: string
 }
 
 type QuizQuestion = {
