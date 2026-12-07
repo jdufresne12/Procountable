@@ -14,6 +14,7 @@ import { addDays, isTimeZone, todayIn } from "@/lib/dates"
 import { buildSchedule } from "@/lib/plans/schedule"
 import { planRulesSchema } from "@/lib/plans/rules"
 import { inngest } from "@/lib/inngest/client"
+import { queueSectionGeneration } from "@/lib/inngest/queue"
 
 type SaveResult = { ok: true; outline: Outline } | { ok: false; problems: string[] }
 
@@ -101,7 +102,7 @@ export async function commitDraft(draftId: string, input: unknown): Promise<{ ok
         hoursPerWeek: intake.data.hoursPerWeek,
     })
 
-    let firstSectionId: string | undefined
+    let queuedIds: string[] = []
     try {
         await db.transaction(async (tx) => {
             await tx.insert(plans).values({
@@ -133,7 +134,7 @@ export async function commitDraft(draftId: string, input: unknown): Promise<{ ok
                 .returning({ id: sections.id, number: sections.number })
 
             const sectionIdByNumber = new Map(inserted.map((s) => [s.number, s.id]))
-            firstSectionId = sectionIdByNumber.get(1)
+            queuedIds = [sectionIdByNumber.get(1), sectionIdByNumber.get(2)].filter((id): id is string => Boolean(id))
 
             await tx.insert(scheduleEntries).values(schedule.map((e) => ({
                 userId,
@@ -163,9 +164,9 @@ export async function commitDraft(draftId: string, input: unknown): Promise<{ ok
     }
 
     // Generate first sections content
-    if (firstSectionId) {
+    if (queuedIds.length > 0) {
         try {
-            await inngest.send({ name: "section/generate", data: { sectionId: firstSectionId, userId } })
+            await queueSectionGeneration(userId, queuedIds)
         } catch (error) {
             // The plan is saved either way. The section page offers "Generate lesson" if this never arrives.
             console.error("Couldn't queue section generation", error)

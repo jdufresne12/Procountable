@@ -106,9 +106,10 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                 />
             ) : (
                 <LessonFlow
-                    key={`${plan.id}-${section.number}`}
+                    key={`${plan.id}-${section.number}-${content.currentStep ?? "done"}`}
                     section={content}
                     allowSkipping={plan.rules.allowSkipping}
+                    masteryCheck={plan.rules.masteryCheck}
                     planHref={`/your-plans/${plan.id}`}
                 />
             )}

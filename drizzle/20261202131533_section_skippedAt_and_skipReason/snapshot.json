@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2d36e159-0db4-4718-a30d-0e6c4d20cf09",
+  "prevIds": [
+    "7b7148a4-0a74-40a0-94e1-5e3de529dcb1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sections",
+        "skipped_at"
+      ],
+      "writes": [
+        "s|col|public.sections.skipped_at",
+        "n|col|public.sections.skipped_at",
+        "e|col|public.sections.skipped_at"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sections",
+        "skip_reason"
+      ],
+      "writes": [
+        "s|col|public.sections.skip_reason",
+        "n|col|public.sections.skip_reason",
+        "e|col|public.sections.skip_reason"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "skipped_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "skip_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

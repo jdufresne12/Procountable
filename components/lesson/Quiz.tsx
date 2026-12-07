@@ -3,13 +3,18 @@
 import { useState } from "react"
 import { ArrowRight, RotateCcw } from "lucide-react"
 import { darkButton, primaryButton, secondaryButton } from "@/components/plans/bits"
+import { submitAnswer } from "@/app/your-plans/[planId]/section/actions"
 
 type Props = {
+    sectionId: string
     questions: QuizQuestion[]
-    onFinish: () => void
+    // Left out on a done section with no next tab: the results screen then has no finish button
+    onFinish?: () => void
+    finishLabel?: string
+    finishing?: boolean
 }
 
-const Quiz = ({ questions, onFinish }: Props) => {
+const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finishing = false }: Props) => {
     const [index, setIndex] = useState(0)
     const [answers, setAnswers] = useState<Record<string, string>>({})
     const [showResults, setShowResults] = useState(false)
@@ -19,6 +24,12 @@ const Quiz = ({ questions, onFinish }: Props) => {
     const isLast = index === questions.length - 1
     const correctCount = questions.filter((q) => answers[q.id] === q.answerId).length
     const missed = questions.filter((q) => answers[q.id] && answers[q.id] !== q.answerId)
+
+    const pick = (optionId: string) => {
+        setAnswers((prev) => ({ ...prev, [question.id]: optionId }))
+        // Save in the background. The server grades it again, and that saved grade is what "finish" checks.
+        void submitAnswer(sectionId, { questionId: question.id, choiceId: optionId })
+    }
 
     const restart = () => {
         setAnswers({})
@@ -37,7 +48,7 @@ const Quiz = ({ questions, onFinish }: Props) => {
                 </div>
                 {missed.length > 0 ? (
                     <div className="flex flex-col gap-2 rounded-2xl bg-sun-soft p-4 text-[15px] text-slate-900">
-                        <p className="font-semibold">Added to your redo queue:</p>
+                        <p className="font-semibold">Worth another look:</p>
                         <ul className="list-disc pl-5">
                             {missed.map((q) => (
                                 <li key={q.id}>
@@ -47,13 +58,15 @@ const Quiz = ({ questions, onFinish }: Props) => {
                         </ul>
                     </div>
                 ) : (
-                    <p className="rounded-2xl bg-mint-soft p-4 text-[15px] font-semibold text-mint-ink">Perfect score. Nothing to redo.</p>
+                    <p className="rounded-2xl bg-mint-soft p-4 text-[15px] font-semibold text-mint-ink">Perfect score.</p>
                 )}
                 <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={onFinish} className={primaryButton}>
-                        Go to mastery check
-                        <ArrowRight className="size-4" aria-hidden="true" />
-                    </button>
+                    {onFinish && (
+                        <button type="button" onClick={onFinish} disabled={finishing} className={primaryButton}>
+                            {finishing ? "Saving…" : finishLabel}
+                            <ArrowRight className="size-4" aria-hidden="true" />
+                        </button>
+                    )}
                     <button type="button" onClick={restart} className={secondaryButton}>
                         <RotateCcw className="size-4" aria-hidden="true" />
                         Retry practice
@@ -100,7 +113,7 @@ const Quiz = ({ questions, onFinish }: Props) => {
                             type="button"
                             disabled={!!picked}
                             aria-pressed={isPicked}
-                            onClick={() => setAnswers((prev) => ({ ...prev, [question.id]: o.id }))}
+                            onClick={() => pick(o.id)}
                             className={`flex min-h-14 items-center gap-3.5 rounded-2xl border-2 px-4 py-2.5 text-left text-base font-semibold transition-colors disabled:cursor-default ${tone}`}
                         >
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-heading text-sm font-bold">
@@ -115,9 +128,7 @@ const Quiz = ({ questions, onFinish }: Props) => {
             {picked && (
                 <p
                     role="status"
-                    className={`rounded-2xl p-4 text-[15px] leading-relaxed ${
-                        picked === question.answerId ? "bg-mint-soft text-mint-ink" : "bg-coral-soft text-coral-ink"
-                    }`}
+                    className={`rounded-2xl p-4 text-[15px] leading-relaxed ${picked === question.answerId ? "bg-mint-soft text-mint-ink" : "bg-coral-soft text-coral-ink"}`}
                 >
                     <strong>{picked === question.answerId ? "Right." : "Not quite."}</strong> {question.explanation}
                 </p>
