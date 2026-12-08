@@ -34,12 +34,13 @@ export const stepLabels = {
     check: "mastery check",
 } as const
 
-/** Fraction of a section completed when the given step is current. */
+/** Fraction of a section completed when the given step is current. Plans without a mastery check have two steps. */
 const stepFraction = {
     learn: 0,
     practice: 1 / 3,
     check: 2 / 3,
 } as const
+const twoStepFraction = { learn: 0, practice: 1 / 2, check: 1 / 2 } as const
 
 /**
  * Generates a display label for a scheduled study session.
@@ -67,14 +68,17 @@ export function scheduleLabel(entry: {
  *   current, and remaining steps are locked.
  *
  * @param section - The section to evaluate.
+ * @param masteryCheck - The plan's rule; when off, the check step is left out.
  * @returns Ordered lesson steps with labels and states.
  */
 export function getSectionSteps(
-    section: PlanSection
+    section: Pick<PlanSection, "status" | "currentStep">,
+    masteryCheck = true
 ): { step: LessonStep; label: string; state: StepState }[] {
     const currentIndex = stepOrder.indexOf(section.currentStep ?? "learn")
+    const steps = masteryCheck ? stepOrder : stepOrder.filter((step) => step !== "check")
 
-    return stepOrder.map((step, index) => {
+    return steps.map((step, index) => {
         let state: StepState
 
         if (section.status === "done") {
@@ -135,17 +139,20 @@ type ProgressSection = {
  * - Learn:    0%
  * - Practice: 33.3%
  * - Check:    66.7%
+ * (Without a mastery check: Learn 0%, Practice 50%.)
  *
  * @param sections - The plan's sections and their current states.
+ * @param masteryCheck - The plan's rule; decides whether a section has two or three steps.
  * @returns Progress totals, current section, and completion percentage.
  */
-export function planProgress(sections: ProgressSection[]) {
+export function planProgress(sections: ProgressSection[], masteryCheck = true) {
     const total = sections.length
     const done = sections.filter((section) => section.status === "done").length
     const current = sections.find((section) => section.status === "current")
 
+    const fractions = masteryCheck ? stepFraction : twoStepFraction
     const partial = current?.currentStep
-        ? stepFraction[current.currentStep]
+        ? fractions[current.currentStep]
         : 0
 
     const percent = total

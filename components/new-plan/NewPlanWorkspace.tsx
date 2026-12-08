@@ -77,7 +77,7 @@ export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, init
     const shown = isLoading ? object : (outline ?? object)
 
     return (
-        <div className={showPanel ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]" : "mx-auto w-full max-w-3xl"}>
+        <div className={showPanel ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]" : "mx-auto w-full max-w-3xl"}>
             <IntakeChat
                 id={draftId}
                 initialMessages={initialMessages}
@@ -87,7 +87,7 @@ export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, init
                 hasDraft={outline !== null}
             />
             {showPanel && (
-                <div ref={panelRef} className="scroll-mt-6">
+                <div ref={panelRef} className="min-w-0 scroll-mt-20 md:scroll-mt-6">
                     <DraftPanel
                         outline={shown}
                         streaming={isLoading}

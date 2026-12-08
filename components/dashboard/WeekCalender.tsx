@@ -1,90 +1,132 @@
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { getPlan } from "@/lib/mock-data"
-import { neutralChip, planColorClasses } from "../../lib/plan-colors"
+import Link from "next/link"
+import { Check, ChevronLeft, ChevronRight } from "lucide-react"
+import { formatMinutes, formatWeekRange } from "@/lib/dates"
+import { planColorClasses } from "@/lib/plan-colors"
+import { stepNames, type DashboardSession, type DashboardWeek } from "@/lib/server/dashboard"
 
-type Props = {
-    rangeLabel: string
-    days: CalendarDay[]
-    plans: Plan[]
-}
+const weekdayLabels: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" }
 
-// Static for now: the arrows and Week/Month toggle are placeholders until real data exists.
-const WeekCalendar = ({ rangeLabel, days, plans }: Props) => {
+const navButton =
+    "flex h-11 items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+
+// Week navigation is plain links (?week=-1 / ?week=1), so this stays a server component
+const weekHref = (offset: number) => (offset === 0 ? "/" : `/?week=${offset}`)
+
+const WeekCalendar = ({ week }: { week: DashboardWeek }) => {
+    const { planned, done } = week.minutes
+    const percent = planned ? Math.round((done / planned) * 100) : 0
+
     return (
-        <section aria-label="This week" className="flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <h2 className="font-heading text-[22px] font-bold">{rangeLabel}</h2>
-                    <button
-                        type="button"
-                        aria-label="Previous week"
-                        className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-slate-900 hover:bg-slate-50"
-                    >
-                        <ChevronLeft className="size-4.5" aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        aria-label="Next week"
-                        className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-slate-900 hover:bg-slate-50"
-                    >
-                        <ChevronRight className="size-4.5" aria-hidden="true" />
-                    </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4">
-                    <ul className="flex flex-wrap gap-3.5 text-[13px] text-slate-700">
-                        {plans.map((plan) => (
-                            <li key={plan.id} className="inline-flex items-center gap-1.5">
-                                <span className={`size-3 rounded ${planColorClasses[plan.color].swatch}`} aria-hidden="true" />
-                                {plan.name}
-                            </li>
-                        ))}
-                    </ul>
-                    <div role="group" aria-label="Calendar view" className="flex rounded-xl bg-slate-100 p-1">
-                        <button type="button" aria-pressed="true" className="h-10 rounded-lg bg-white px-4 text-sm font-semibold text-slate-950 shadow-sm">
-                            Week
-                        </button>
-                        <button type="button" aria-pressed="false" className="h-10 rounded-lg px-4 text-sm font-medium text-slate-500">
-                            Month
-                        </button>
+        <section aria-labelledby="week-heading" className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-4 sm:gap-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                    <h2 id="week-heading" className="font-heading text-[22px] font-bold">
+                        {formatWeekRange(week.monday)}
+                    </h2>
+                    <div className="flex gap-1.5">
+                        <Link href={weekHref(week.offset - 1)} aria-label="Previous week" className={navButton} scroll={false}>
+                            <ChevronLeft className="size-4.5" aria-hidden="true" />
+                        </Link>
+                        {week.offset !== 0 && (
+                            <Link href="/" className={navButton} scroll={false}>
+                                This week
+                            </Link>
+                        )}
+                        <Link href={weekHref(week.offset + 1)} aria-label="Next week" className={navButton} scroll={false}>
+                            <ChevronRight className="size-4.5" aria-hidden="true" />
+                        </Link>
                     </div>
                 </div>
+
+                {planned > 0 && (
+                    <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:min-w-60">
+                        <span className="text-[13px] text-slate-600">
+                            {formatMinutes(done)} of {formatMinutes(planned)} done this week
+                        </span>
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                            <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
+                        </div>
+                    </div>
+                )}
             </div>
 
-            <div className="overflow-x-auto">
-                <ol className="grid min-w-210 grid-cols-7 gap-2.5">
-                    {days.map((day) => (
-                        <li
-                            key={day.day}
-                            aria-current={day.isToday ? "date" : undefined}
-                            className={`flex min-h-42.5 flex-col gap-2 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"
-                                }`}
-                        >
-                            <div className="flex items-baseline justify-between">
-                                <span className="text-[13px] font-semibold text-slate-500">{day.weekday}</span>
-                                <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>
-                                    {day.day}
-                                </span>
-                            </div>
-                            {day.items.map((item) => {
-                                const plan = getPlan(item.planId)
-                                const chip = plan ? planColorClasses[plan.color].chip : neutralChip
-                                return (
-                                    <div
-                                        key={item.label}
-                                        className={`rounded-lg px-2.5 py-2 text-[13px] font-semibold leading-snug ${chip} ${item.done ? "line-through opacity-70" : ""
-                                            }`}
-                                    >
-                                        {item.label}
-                                        {item.done && <span className="sr-only"> (done)</span>}
-                                    </div>
-                                )
-                            })}
+            {week.legend.length > 1 && (
+                <ul className="flex flex-wrap gap-3.5 text-[13px] text-slate-700">
+                    {week.legend.map((plan) => (
+                        <li key={plan.id} className="inline-flex items-center gap-1.5">
+                            <span className={`size-3 rounded ${planColorClasses[plan.color].swatch}`} aria-hidden="true" />
+                            {plan.name}
                         </li>
                     ))}
-                </ol>
-            </div>
+                </ul>
+            )}
+
+            {/* Phones and tablets: one row per day, easy to scroll with a thumb */}
+            <ol className="flex flex-col gap-2 xl:hidden">
+                {week.days.map((day) => (
+                    <li
+                        key={day.date}
+                        aria-current={day.isToday ? "date" : undefined}
+                        className={`flex gap-3 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
+                    >
+                        <div className="flex w-11 shrink-0 flex-col items-center pt-0.5">
+                            <span className="text-xs font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
+                            <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+                            {day.sessions.length === 0 ? (
+                                <span className="text-sm text-slate-400">No sessions</span>
+                            ) : (
+                                day.sessions.map((s) => <SessionChip key={s.key} session={s} />)
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ol>
+
+            {/* Wide screens: the 7-column week */}
+            <ol className="hidden grid-cols-7 gap-2.5 xl:grid">
+                {week.days.map((day) => (
+                    <li
+                        key={day.date}
+                        aria-current={day.isToday ? "date" : undefined}
+                        className={`flex min-h-42.5 min-w-0 flex-col gap-2 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
+                    >
+                        <div className="flex items-baseline justify-between">
+                            <span className="text-[13px] font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
+                            <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
+                        </div>
+                        {day.sessions.map((s) => (
+                            <SessionChip key={s.key} session={s} />
+                        ))}
+                    </li>
+                ))}
+            </ol>
         </section>
+    )
+}
+
+// One plan-coloured session; links to its section unless that section is still locked
+function SessionChip({ session: s }: { session: DashboardSession }) {
+    const chip = `block rounded-lg px-2.5 py-2 text-[13px] leading-snug ${planColorClasses[s.color].chip} ${s.done ? "opacity-60" : ""}`
+    const body = (
+        <>
+            <span className={`block font-semibold wrap-break-word ${s.done ? "line-through" : ""}`}>{s.sectionTitle}</span>
+            <span className="flex items-center gap-1 text-xs opacity-80">
+                {s.done && <Check className="size-3" strokeWidth={3} aria-hidden="true" />}
+                {stepNames[s.step]} · {formatMinutes(s.minutes)}
+                {s.done && <span className="sr-only">(done)</span>}
+            </span>
+        </>
+    )
+    return s.href ? (
+        <Link href={s.href} className={`${chip} hover:brightness-95`} title={s.planName}>
+            {body}
+        </Link>
+    ) : (
+        <div className={chip} title={`${s.planName} (locked)`}>
+            {body}
+        </div>
     )
 }
 

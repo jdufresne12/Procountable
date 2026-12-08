@@ -1,9 +1,9 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowRight, CalendarDays, Check, Clock, Layers, Pause, Play, RefreshCcw, RotateCcw, X } from "lucide-react"
+import { ArrowRight, CalendarDays, Check, Clock, Layers, RefreshCcw, RotateCcw, X } from "lucide-react"
 import { formatDayLabel, formatISOToShortDate, formatMinutes, formatShortDate, weeksBetween } from "@/lib/dates"
 import { getPlanActivity, getPlanSummary, type PlanSection } from "@/lib/server/plans"
-import { getSectionSteps, lessonHref } from "@/lib/helpers"
+import { getSectionSteps, lessonHref, planProgress } from "@/lib/helpers"
 import {
     Breadcrumbs,
     OutcomeBadge,
@@ -16,34 +16,32 @@ import {
     primaryButton,
     secondaryButton,
 } from "@/components/plans/bits"
+import PauseResumeButton from "@/components/plans/PauseResumeButton"
 
 export default async function PlanPage(props: PageProps<"/your-plans/[planId]">) {
     const { planId } = await props.params
     const [plan, activity] = await Promise.all([getPlanSummary(planId), getPlanActivity(planId)])
     if (!plan) notFound()
 
-    const current = plan.sections.find((s) => s.status === "current")
-    const doneCount = plan.sections.filter((s) => s.status === "done").length
+    const { current, done: doneCount, percent: progress } = planProgress(plan.sections, plan.rules.masteryCheck)
     const results = plan.sections.filter((s) => s.mastery)
     const weeks = Array.from(new Set(plan.sections.map((s) => s.week))).sort((a, b) => a - b)
 
-    const stepFraction = { learn: 0, practice: 1 / 3, check: 2 / 3 } as const
-    const progress = Math.trunc(
-        ((doneCount + (current?.currentStep ? stepFraction[current.currentStep] : 0)) / plan.sections.length) * 100
-    )
-
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-8 sm:px-6 lg:py-10">
+        <main className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
             {/* Header */}
             <header className="flex flex-col gap-5">
                 <Breadcrumbs items={[{ label: "Your plans", href: "/your-plans" }, { label: plan.name }]} />
 
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 max-w-3xl flex-col gap-3">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <PlanSwatch color={plan.color} className="size-4" />
-                            <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{plan.name}</h1>
-                            <PlanStatusBadge {...plan} />
+                        {/* One row that never wraps: the name wraps inside its own column, and the swatch and badge line up with its first line */}
+                        <div className="flex items-start gap-3">
+                            <PlanSwatch color={plan.color} className="mt-2 size-4 shrink-0 sm:mt-3" />
+                            <h1 className="min-w-0 flex-1 font-heading text-2xl font-bold tracking-tight wrap-break-word sm:flex-initial sm:text-4xl">{plan.name}</h1>
+                            <div className="mt-1 shrink-0 sm:mt-2">
+                                <PlanStatusBadge {...plan} />
+                            </div>
                         </div>
                         <p className="text-base text-slate-600">{plan.goal}</p>
                         <ul className="flex flex-wrap gap-2 text-sm text-slate-700">
@@ -56,25 +54,17 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
                         </ul>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
                         {plan.lifecycle === "active" && current && (
                             <>
-                                <button type="button" className={secondaryButton}>
-                                    <Pause className="size-4" aria-hidden="true" />
-                                    Pause plan
-                                </button>
+                                <PauseResumeButton planId={plan.id} lifecycle="active" />
                                 <Link href={lessonHref(plan.id, current.number)} className={primaryButton}>
                                     Continue section {current.number}
                                     <ArrowRight className="size-4" aria-hidden="true" />
                                 </Link>
                             </>
                         )}
-                        {plan.lifecycle === "paused" && (
-                            <button type="button" className={primaryButton}>
-                                <Play className="size-4" aria-hidden="true" />
-                                Resume plan
-                            </button>
-                        )}
+                        {plan.lifecycle === "paused" && <PauseResumeButton planId={plan.id} lifecycle="paused" />}
                         {plan.lifecycle === "completed" && (
                             <Link href="/your-plans/new" className={primaryButton}>
                                 Start a follow-up plan
@@ -83,12 +73,12 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
                     </div>
                 </div>
 
-                <div className={`${card} flex flex-wrap items-center gap-x-8 gap-y-4 p-5`}>
+                <div className={`${card} flex flex-wrap items-center gap-x-8 gap-y-3 p-4 sm:p-5`}>
                     <div className="flex items-baseline gap-2">
                         <span className="font-heading text-4xl font-bold">{progress}%</span>
                         <span className="text-sm text-slate-500">complete</span>
                     </div>
-                    <div className="flex min-w-60 flex-1 flex-col gap-2">
+                    <div className="flex min-w-0 flex-1 basis-60 flex-col gap-2">
                         <ProgressBar value={progress} color={plan.color} className="h-3" />
                         <span className="text-sm text-slate-600">
                             {doneCount} of {plan.sections.length} sections done
@@ -112,7 +102,7 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
                 )}
             </header>
 
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                 {/* Roadmap */}
                 <section aria-labelledby="sections-heading" className="flex flex-col gap-5">
                     <h2 id="sections-heading" className="font-heading text-2xl font-bold">
@@ -127,7 +117,7 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
                                     .filter((s) => s.week === week)
                                     .map((s) => (
                                         <li key={s.number}>
-                                            <SectionRow planId={plan.id} section={s} />
+                                            <SectionRow planId={plan.id} section={s} masteryCheck={plan.rules.masteryCheck} />
                                         </li>
                                     ))}
                             </ol>
@@ -216,9 +206,9 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
                                 {plan.rules.allowSkipping ? "Skipping allowed (logged)" : "Sections can't be skipped"}
                             </Rule>
                         </ul>
-                        <button type="button" className={`${secondaryButton} mt-1`}>
+                        <Link href={`/your-plans/${plan.id}/edit`} className={`${secondaryButton} mt-1`}>
                             Edit plan
-                        </button>
+                        </Link>
                     </section>
                 </aside>
             </div>
@@ -249,19 +239,19 @@ function Rule({ on, children }: { on: boolean; children: React.ReactNode }) {
     )
 }
 
-function SectionRow({ planId, section: s }: { planId: string; section: PlanSection }) {
+function SectionRow({ planId, section: s, masteryCheck }: { planId: string; section: PlanSection; masteryCheck: boolean }) {
     const href = lessonHref(planId, s.number)
     const isCurrent = s.status === "current"
     const isLocked = s.status === "locked"
 
     return (
         <article
-            className={`flex flex-wrap items-start gap-4 rounded-3xl p-5 ${isCurrent ? "border-2 border-brand bg-white" : isLocked ? "border border-slate-200 bg-slate-50" : "border border-slate-200 bg-white"
+            className={`flex flex-wrap items-start gap-3 rounded-3xl p-4 sm:gap-4 sm:p-5 ${isCurrent ? "border-2 border-brand bg-white" : isLocked ? "border border-slate-200 bg-slate-50" : "border border-slate-200 bg-white"
                 }`}
         >
             <SectionMark status={s.status} size="lg" />
 
-            <div className="flex min-w-60 flex-1 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
                 <span className="text-xs font-bold tracking-[0.06em] text-slate-500 uppercase">Section {s.number}</span>
                 <h4 className="font-heading text-lg font-bold">
                     {isLocked ? (
@@ -276,10 +266,11 @@ function SectionRow({ planId, section: s }: { planId: string; section: PlanSecti
                 <p className="text-xs text-slate-500">
                     About {formatMinutes(s.minutes)} · {s.objectives.length} goals
                 </p>
+                {s.skippedAt && s.skipReason && <p className="text-xs text-slate-500">Skipped: {s.skipReason}</p>}
 
                 {isCurrent && (
                     <ol className="mt-2 flex flex-wrap gap-2">
-                        {getSectionSteps(s).map((step) => (
+                        {getSectionSteps(s, masteryCheck).map((step) => (
                             <li
                                 key={step.step}
                                 className={`rounded-full px-3 py-1 text-xs font-bold ${step.state === "done"
@@ -297,10 +288,15 @@ function SectionRow({ planId, section: s }: { planId: string; section: PlanSecti
                 )}
             </div>
 
-            <div className="flex shrink-0 flex-col items-end gap-2 self-center">
+            {/* Phones: drops under the text (indented past the mark). Wider: sits on the right. */}
+            <div className="flex w-full flex-row flex-wrap items-center gap-3 pl-12 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end sm:gap-2 sm:self-center sm:pl-0">
                 {s.status === "done" && (
                     <>
-                        {s.mastery && <OutcomeBadge outcome={s.mastery.outcome} />}
+                        {s.skippedAt ? (
+                            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">Skipped</span>
+                        ) : (
+                            s.mastery && <OutcomeBadge outcome={s.mastery.outcome} />
+                        )}
                         <Link href={href} className="text-sm font-semibold text-brand-ink hover:underline">
                             Review
                         </Link>

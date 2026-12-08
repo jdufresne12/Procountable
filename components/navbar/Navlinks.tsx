@@ -3,8 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useId, useState } from "react"
-import { Layers, LayoutDashboard, type LucideIcon } from "lucide-react"
-import { Check, ChevronRight, Lock, Settings } from "lucide-react"
+import { Check, ChevronRight, Layers, LayoutDashboard, Lock, Settings, type LucideIcon } from "lucide-react"
 import { useClerk } from "@clerk/nextjs"
 
 // Sizes per level: top items, plans, sections
@@ -38,7 +37,7 @@ const NavItem = ({ node, depth }: { node: NavNode; depth: number }) => {
     const size = rowSize[Math.min(depth, rowSize.length - 1)]
     const rowTone = isExact
         ? "bg-brand-soft"
-        : `${isInside && "bg-slate-100"} hover:bg-slate-100`
+        : `${isInside ? "bg-slate-100" : ""} hover:bg-slate-100`
     const textTone = isExact
         ? "font-semibold text-brand-ink"
         : isInside
@@ -109,23 +108,54 @@ const NavItem = ({ node, depth }: { node: NavNode; depth: number }) => {
     )
 }
 
-export default function NavLinks({ navTree }: { navTree: NavNode[] }) {
+// Collapsed sidebar: top-level items only, as icons with a tooltip
+const RailItem = ({ node }: { node: NavNode }) => {
+    const pathname = usePathname()
+    const isExact = pathname === node.href
+    const isInside = node.href !== "/" && pathname.startsWith(`${node.href}/`)
+    const Icon = node.icon ? navIcons[node.icon] : null
+
+    return (
+        <li>
+            <Link
+                href={node.href}
+                title={node.title}
+                aria-label={node.title}
+                aria-current={isExact ? "page" : undefined}
+                className={`flex size-11 items-center justify-center rounded-xl transition-colors ${focusRing} ${isExact
+                    ? "bg-brand-soft text-brand-ink"
+                    : isInside
+                        ? "bg-slate-100 text-slate-900"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+            >
+                {Icon && <Icon className="size-4.5" aria-hidden="true" />}
+            </Link>
+        </li>
+    )
+}
+
+export default function NavLinks({ navTree, collapsed = false }: { navTree: NavNode[]; collapsed?: boolean }) {
     const { openUserProfile } = useClerk()
     return (
-        <ul className="flex flex-col gap-1">
-            {navTree.map((node) => (
-                <NavItem key={node.href} node={node} depth={0} />
-            ))}
+        <ul className={`flex flex-col gap-1 ${collapsed ? "items-center" : ""}`}>
+            {navTree.map((node) =>
+                collapsed ? <RailItem key={node.href} node={node} /> : <NavItem key={node.href} node={node} depth={0} />
+            )}
 
-            <button
-                type="button"
-                onClick={() => openUserProfile()}
-                className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-slate-600 transition-colors 
-                    hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-                <Settings className="size-4.5 shrink-0" aria-hidden="true" />
-                Settings
-            </button>
+            <li>
+                <button
+                    type="button"
+                    onClick={() => openUserProfile()}
+                    data-close-drawer // the mobile drawer closes first, so Clerk's modal isn't hidden behind it
+                    title={collapsed ? "Settings" : undefined}
+                    aria-label={collapsed ? "Settings" : undefined}
+                    className={`flex h-11 items-center rounded-xl text-left text-[15px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 ${focusRing} ${collapsed ? "w-11 justify-center" : "w-full gap-3 px-3"}`}
+                >
+                    <Settings className="size-4.5 shrink-0" aria-hidden="true" />
+                    {!collapsed && "Settings"}
+                </button>
+            </li>
         </ul>
     )
 }

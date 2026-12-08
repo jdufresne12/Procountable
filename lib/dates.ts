@@ -10,6 +10,11 @@ export function addDays(date: string, days: number) {
     return d.toISOString().slice(0, 10)
 }
 
+// Whole days from one date to another (negative if `to` is earlier)
+export function daysBetween(from: string, to: string) {
+    return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+}
+
 export function weekdayOf(date: string): Weekday {
     // getUTCDay: Sunday = 0. Shift so Monday = 0, matching WEEKDAYS.
     return WEEKDAYS[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7]
@@ -29,34 +34,16 @@ export function isTimeZone(value: string) {
     }
 }
 
-export function getCurrentWeek() {
-    const today = new Date()
-    const dayOfWeek = today.getDay()
+// The Monday on or before a date (weeks run Mon–Sun, like WEEKDAYS)
+export function mondayOf(date: string) {
+    return addDays(date, -WEEKDAYS.indexOf(weekdayOf(date)))
+}
 
-    // Find Monday of the current week
-    const monday = new Date(today)
-    monday.setDate(today.getDate() - ((dayOfWeek + 6) % 7))
-    monday.setHours(0, 0, 0, 0)
-
-    const week = Array.from({ length: 7 }, (_, i) => {
-        const date = new Date(monday)
-        date.setDate(monday.getDate() + i)
-        return date
-    })
-
-    const formattedWeek = week.map(date => ({
-        month: new Intl.DateTimeFormat("en-US", {
-            month: "short",
-        }).format(date),
-        monthNumber: date.getMonth() + 1,
-        day: new Intl.DateTimeFormat("en-US", {
-            weekday: "short"
-        }).format(date),
-        dayNumber: date.getDate(),
-        year: date.getFullYear()
-    }))
-
-    return formattedWeek
+/** "2026-12-07" → "Dec 7 – 13", or "Dec 28 – Jan 3" across months */
+export function formatWeekRange(monday: string) {
+    const sunday = addDays(monday, 6)
+    const end = monday.slice(5, 7) === sunday.slice(5, 7) ? String(Number(sunday.slice(8))) : formatShortDate(sunday)
+    return `${formatShortDate(monday)} – ${end}`
 }
 
 export function hourIn(date: Date, timeZone: string) {
@@ -112,4 +99,16 @@ export function formatDayLabel(iso: string) {
 export function weeksBetween(startIso: string, endIso: string) {
     const days = (isoToDate(endIso).getTime() - isoToDate(startIso).getTime()) / 86_400_000
     return Math.max(1, Math.round(days / 7))
+}
+
+/** Elapsed time, so no time zone is needed: "just now", "5 min ago", "3 hours ago", "2 days ago", else "Dec 23" */
+export function formatTimeAgo(date: Date, now = new Date()) {
+    const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000)
+    if (minutes < 1) return "just now"
+    if (minutes < 60) return `${minutes} min ago`
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`
+    const days = Math.floor(hours / 24)
+    if (days < 7) return days === 1 ? "yesterday" : `${days} days ago`
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }

@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full">
+      <body className="flex min-h-full flex-col md:flex-row">
         <ClerkProvider
           appearance={{ variables: { colorPrimary: "#5b3df5" } }}
           afterSignOutUrl="/sign-in"

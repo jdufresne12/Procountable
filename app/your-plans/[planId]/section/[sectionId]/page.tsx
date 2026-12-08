@@ -23,7 +23,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
     const current = plan.sections.find((s) => s.status === "current")
 
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:py-10">
+        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
             <header className="flex flex-col gap-4">
                 <Breadcrumbs
                     items={[
@@ -39,11 +39,11 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                             <PlanSwatch color={plan.color} className="size-2.5" />
                             Section {section.number} of {plan.sections.length} · about {formatMinutes(section.minutes)}
                         </span>
-                        <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{section.title}</h1>
+                        <h1 className="font-heading text-2xl font-bold tracking-tight wrap-break-word sm:text-4xl">{section.title}</h1>
                     </div>
 
                     {/* Every section in the plan; reachable ones are links */}
-                    <ol className="flex gap-1" aria-label="Sections in this plan">
+                    <ol className="flex max-w-full flex-wrap gap-1" aria-label="Sections in this plan">
                         {plan.sections.map((s) => {
                             const tone =
                                 s.number === section.number
@@ -57,13 +57,13 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                             return (
                                 <li key={s.number}>
                                     {s.status === "locked" ? (
-                                        <span className={`block h-2.5 w-7 rounded-full ${tone}`} title={label} />
+                                        <span className={`block h-2.5 w-5 rounded-full sm:w-7 ${tone}`} title={label} />
                                     ) : (
                                         <Link
                                             href={lessonHref(plan.id, s.number)}
                                             aria-label={label}
                                             aria-current={s.number === section.number ? "page" : undefined}
-                                            className={`block h-2.5 w-7 rounded-full ${tone} ${focusRing}`}
+                                            className={`block h-2.5 w-5 rounded-full sm:w-7 ${tone} ${focusRing}`}
                                         />
                                     )}
                                 </li>
@@ -74,7 +74,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
             </header>
 
             {section.status === "locked" || !content ? (
-                <section className={`${card} flex flex-col items-start gap-4 p-8`}>
+                <section className={`${card} flex flex-col items-start gap-4 p-5 sm:p-8`}>
                     <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                         <Lock className="size-5" aria-hidden="true" />
                     </span>
@@ -82,7 +82,8 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                         <h2 className="font-heading text-2xl font-bold">This section is locked</h2>
                         <p className="max-w-xl text-[15px] text-slate-600">
                             Finish section {section.number - 1}
-                            {prev ? `: ${prev.title}` : ""} and pass its mastery check to unlock it. Here&apos;s what it
+                            {prev ? `: ${prev.title}` : ""}
+                            {plan.rules.masteryCheck ? " and pass its mastery check" : ""} to unlock it. Here&apos;s what it
                             will cover:
                         </p>
                     </div>
@@ -114,7 +115,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                 />
             )}
 
-            <nav aria-label="Section navigation" className="flex flex-wrap justify-between gap-3">
+            <nav aria-label="Section navigation" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between">
                 {prev && prev.status !== "locked" ? (
                     <Link href={lessonHref(plan.id, prev.number)} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
                         <ArrowLeft className="size-4" aria-hidden="true" />
@@ -135,7 +136,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                             {next.number}. {next.title}
                         </span>
                     ) : (
-                        <Link href={lessonHref(plan.id, next.number)} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
+                        <Link href={lessonHref(plan.id, next.number)} className="inline-flex items-center gap-2 self-end text-right text-sm font-semibold text-brand-ink hover:underline sm:self-auto">
                             {next.number}. {next.title}
                             <ArrowRight className="size-4" aria-hidden="true" />
                         </Link>

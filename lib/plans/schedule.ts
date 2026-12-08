@@ -1,4 +1,4 @@
-import { addDays, weekdayOf, type Weekday } from "@/lib/dates"
+import { addDays, daysBetween, weekdayOf, type Weekday } from "@/lib/dates"
 
 type Step = "learn" | "practice" | "check"
 
@@ -52,4 +52,10 @@ export function buildSchedule(opts: {
 
 function roundTo5(minutes: number) {
     return Math.max(5, Math.round(minutes / 5) * 5)
+}
+// How far to push unfinished sessions after a pause: the pause length rounded UP to whole weeks,
+// so every session stays on the same weekday (and therefore on one of the plan's study days).
+export function resumeShiftDays(pausedOn: string, today: string) {
+    const paused = daysBetween(pausedOn, today)
+    return paused <= 0 ? 0 : Math.ceil(paused / 7) * 7
 }

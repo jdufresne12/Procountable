@@ -1,12 +1,11 @@
 import Link from "next/link"
-import { planColorClasses } from "../../lib/plan-colors"
+import { formatDayLabel } from "@/lib/dates"
+import { planColorClasses } from "@/lib/plan-colors"
+import type { DashboardPlan } from "@/lib/server/dashboard"
 
-const statusClasses: Record<Plan["status"], string> = {
-    "on-track": "bg-mint-soft text-mint-ink",
-    behind: "bg-coral-soft text-coral-ink",
-}
+const ActivePlans = ({ plans }: { plans: DashboardPlan[] }) => {
+    if (plans.length === 0) return null
 
-const ActivePlans = ({ plans }: { plans: Plan[] }) => {
     return (
         <section aria-labelledby="active-plans-heading" className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-3">
@@ -18,7 +17,7 @@ const ActivePlans = ({ plans }: { plans: Plan[] }) => {
                 </Link>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {plans.map((plan) => {
                     const colors = planColorClasses[plan.color]
                     return (
@@ -32,18 +31,16 @@ const ActivePlans = ({ plans }: { plans: Plan[] }) => {
                                     <span className={`size-3 shrink-0 rounded ${colors.swatch}`} aria-hidden="true" />
                                     <span className="truncate">{plan.name}</span>
                                 </span>
-                                <span className="text-[15px] font-bold">{plan.progress}%</span>
+                                <span className="text-[15px] font-bold">{plan.percent}%</span>
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-                                <div className={`h-full rounded-full ${colors.bar}`} style={{ width: `${plan.progress}%` }} />
+                                <div className={`h-full rounded-full ${colors.bar}`} style={{ width: `${plan.percent}%` }} />
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                                <span className="text-[13px] text-slate-500">
-                                    Section {plan.currentSection} of {plan.totalSections}
+                            <div className="flex items-center justify-between gap-3 text-[13px] text-slate-500">
+                                <span className="truncate">
+                                    {plan.current ? `Section ${plan.current.number} of ${plan.total}` : `${plan.total} sections`}
                                 </span>
-                                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusClasses[plan.status]}`}>
-                                    {plan.statusLabel}
-                                </span>
+                                {plan.nextDate && <span className="shrink-0">Next: {formatDayLabel(plan.nextDate)}</span>}
                             </div>
                         </Link>
                     )

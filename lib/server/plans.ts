@@ -1,6 +1,11 @@
 import "server-only"
 import { cache } from "react"
+import { and, eq, sql } from "drizzle-orm"
 import { db } from "@/db"
+import { plans, scheduleEntries, sections } from "@/db/schema"
+import { addDays, todayIn } from "@/lib/dates"
+import { resumeShiftDays } from "@/lib/plans/schedule"
+import type { PlanRules } from "@/lib/plans/rules"
 import { requireUserId } from "./auth"
 import { stepLabels, scheduleLabel } from "@/lib/helpers"
 
@@ -142,6 +147,86 @@ export const getNavPlans = cache(async () => {
         })),
     }))
 })
+
+// _____ WRITES _____
+
+/**
+ * Active → paused. Conditional on `lifecycle = 'active'`, so a second click does nothing.
+ *
+ * @returns true if this call paused the plan
+ */
+export async function pausePlan(planId: string) {
+    const userId = await requireUserId()
+    const plan = await db.query.plans.findFirst({ where: { id: planId, userId }, columns: { timezone: true } })
+    if (!plan) return false
+
+    const [paused] = await db
+        .update(plans)
+        .set({ lifecycle: "paused", pausedOn: todayIn(plan.timezone) })
+        .where(and(eq(plans.id, planId), eq(plans.userId, userId), eq(plans.lifecycle, "active")))
+        .returning({ id: plans.id })
+    return !!paused
+}
+
+/**
+ * Paused → active. Pushes every unfinished session and the end date forward by the
+ * pause length rounded up to whole weeks (see resumeShiftDays), in one transaction.
+ *
+ * @returns true if this call resumed the plan
+ */
+export async function resumePlan(planId: string) {
+    const userId = await requireUserId()
+    return db.transaction(async (tx) => {
+        const plan = await tx.query.plans.findFirst({
+            where: { id: planId, userId, lifecycle: "paused" },
+            columns: { pausedOn: true, endDate: true, timezone: true },
+        })
+        if (!plan) return false
+
+        const today = todayIn(plan.timezone)
+        const shift = plan.pausedOn ? resumeShiftDays(plan.pausedOn, today) : 0
+
+        const [resumed] = await tx
+            .update(plans)
+            .set({ lifecycle: "active", pausedOn: null, endDate: addDays(plan.endDate, shift) })
+            .where(and(eq(plans.id, planId), eq(plans.userId, userId), eq(plans.lifecycle, "paused")))
+            .returning({ id: plans.id })
+        if (!resumed) return false // another click got here first
+
+        if (shift > 0)
+            await tx
+                .update(scheduleEntries)
+                .set({ date: sql`${scheduleEntries.date} + ${shift}::int` }) // date + integer = date in Postgres
+                .where(and(eq(scheduleEntries.planId, planId), eq(scheduleEntries.userId, userId), eq(scheduleEntries.done, false)))
+        return true
+    })
+}
+
+/**
+ * Name, color and rules. None of these change the schedule.
+ *
+ * @returns undefined if the plan isn't the user's; otherwise the id of the current section
+ *   when it's sitting on a check step that this edit just turned off (the caller completes it).
+ */
+export async function updatePlanSettings(
+    planId: string,
+    settings: { name: string; color: PlanColor; rules: PlanRules }
+) {
+    const userId = await requireUserId()
+    const [updated] = await db
+        .update(plans)
+        .set(settings)
+        .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+        .returning({ id: plans.id })
+    if (!updated) return undefined
+
+    if (settings.rules.masteryCheck) return { stuckSectionId: null }
+    const [stuck] = await db
+        .select({ id: sections.id })
+        .from(sections)
+        .where(and(eq(sections.planId, planId), eq(sections.status, "current"), eq(sections.currentStep, "check")))
+    return { stuckSectionId: stuck?.id ?? null }
+}
 
 // _____ TYPES _____
 export type PlanSummary = NonNullable<Awaited<ReturnType<typeof getPlanSummary>>>

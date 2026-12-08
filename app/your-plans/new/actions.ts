@@ -3,7 +3,7 @@
 import { z } from "zod"
 import { redirect } from "next/navigation"
 import { requireUserId } from "@/lib/server/auth"
-import { createDraft, getDraft, saveDraftOutline } from "@/lib/server/drafts"
+import { abandonDraft, createDraft, getDraft, saveDraftOutline } from "@/lib/server/drafts"
 import { intakeSchema } from "@/lib/ai/intake"
 import { checkOutline, outlineSchema, outlineSectionSchema, type Outline } from "@/lib/ai/outline"
 import { and, eq } from "drizzle-orm"
@@ -21,6 +21,19 @@ type SaveResult = { ok: true; outline: Outline } | { ok: false; problems: string
 export async function startDraft() {
     const id = await createDraft()
     redirect(`/your-plans/new?draft=${id}`)
+}
+
+export async function discardDraft(draftId: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+    await requireUserId()
+    const id = z.uuid().safeParse(draftId)
+    if (!id.success) return { ok: false, error: "Draft not found." }
+
+    // false = not the user's draft, or already discarded/committed (e.g. a double click): nothing to do
+    await abandonDraft(id.data)
+    revalidatePath("/your-plans")
+    revalidatePath("/your-plans/new")
+    revalidatePath("/")
+    return { ok: true }
 }
 
 // ______OUTLINE/DRAFTING______

@@ -23,12 +23,12 @@ const LessonContent = ({ section }: { section: SectionContent }) => {
     }
 
     return (
-        <div className="flex flex-col gap-4 text-base leading-relaxed text-slate-800">
+        <div className="flex min-w-0 flex-col gap-4 text-base leading-relaxed wrap-break-word text-slate-800">
             {section.lesson.map((block, i) => {
                 switch (block.type) {
                     case "heading":
                         return (
-                            <h3 key={i} className="mt-3 font-heading text-2xl font-bold">
+                            <h3 key={i} className="mt-3 font-heading text-xl font-bold sm:text-2xl">
                                 {block.text}
                             </h3>
                         )
@@ -38,7 +38,7 @@ const LessonContent = ({ section }: { section: SectionContent }) => {
                         return (
                             <pre
                                 key={i}
-                                className="overflow-x-auto rounded-2xl bg-slate-950 p-5 font-mono text-sm leading-relaxed text-slate-100"
+                                className="overflow-x-auto rounded-2xl bg-slate-950 p-4 font-mono text-[13px] leading-relaxed text-slate-100 sm:p-5 sm:text-sm"
                             >
                                 <code data-language={block.language}>{block.code}</code>
                             </pre>

@@ -63,7 +63,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
     return (
         <div className="flex flex-col gap-5">
             {/* Step tabs */}
-            <div role="tablist" aria-label="Section steps" className={`grid gap-2.5 ${steps.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            <div role="tablist" aria-label="Section steps" className={`grid gap-1.5 sm:gap-2.5 ${steps.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
                 {steps.map((s, i) => {
                     const state = stepState(s.id)
                     const locked = isStepLocked(s.id)
@@ -87,7 +87,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             aria-selected={s.id === step}
                             disabled={locked}
                             onClick={() => setStep(s.id)}
-                            className={`flex min-h-16 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-colors disabled:cursor-not-allowed ${focusRing} ${s.id === step
+                            className={`flex min-h-12 min-w-0 items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-left transition-colors sm:min-h-16 sm:gap-3 sm:px-4 sm:py-3 disabled:cursor-not-allowed ${focusRing} ${s.id === step
                                 ? "border-brand bg-brand text-white"
                                 : locked
                                     ? "border-dashed border-slate-300 text-slate-500"
@@ -95,7 +95,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                 }`}
                         >
                             <span
-                                className={`flex size-8 shrink-0 items-center justify-center rounded-full font-heading text-sm font-bold ${s.id === step
+                                className={`flex size-7 shrink-0 items-center justify-center rounded-full font-heading text-sm font-bold sm:size-8 ${s.id === step
                                     ? "bg-white text-slate-950"
                                     : state === "done"
                                         ? "bg-sun text-slate-950"
@@ -105,22 +105,32 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                 {locked ? <Lock className="size-3.5" aria-hidden="true" /> : state === "done" ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : i + 1}
                             </span>
                             <span className="flex min-w-0 flex-col">
-                                <span className="text-[15px] font-bold">{s.label}</span>
-                                <span className={`truncate text-xs ${s.id === step ? "text-white/85" : "text-slate-500"}`}>{sub}</span>
+                                {/* Phones: a short label and no subtitle, so three tabs fit side by side */}
+                                <span className="truncate text-sm font-bold sm:text-[15px]">
+                                    {s.id === "check" ? (
+                                        <>
+                                            <span className="sm:hidden">Check</span>
+                                            <span className="hidden sm:inline">{s.label}</span>
+                                        </>
+                                    ) : (
+                                        s.label
+                                    )}
+                                </span>
+                                <span className={`hidden truncate text-xs sm:block ${s.id === step ? "text-white/85" : "text-slate-500"}`}>{sub}</span>
                             </span>
                         </button>
                     )
                 })}
             </div>
 
-            <div className={`grid items-start gap-6 ${step === "learn" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"}`}>
+            <div className={`grid grid-cols-1 items-start gap-6 ${step === "learn" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
                 {/* Main panel */}
-                <div role="tabpanel" className={`p-6 sm:p-9 ${step === "check" ? "rounded-3xl border-2 border-brand bg-white" : card}`}>
+                <div role="tabpanel" className={`min-w-0 p-4 sm:p-9 ${step === "check" ? "rounded-3xl border-2 border-brand bg-white" : card}`}>
                     {step === "learn" && (
                         <div className="flex flex-col gap-8">
                             <LessonContent section={section} />
                             <div className="flex justify-end">
-                                <button type="button" disabled={pending} onClick={finishLearnStep} className={primaryButton}>
+                                <button type="button" disabled={pending} onClick={finishLearnStep} className={`${primaryButton} w-full sm:w-auto`}>
                                     {pending ? "Saving…" : "Go to practice"}
                                     <ArrowRight className="size-4" aria-hidden="true" />
                                 </button>
@@ -145,7 +155,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                         <div className="flex flex-col gap-5">
                             <div className="flex flex-col gap-1.5">
                                 <span className="text-[13px] font-bold tracking-[0.08em] text-brand-ink uppercase">Mastery check</span>
-                                <h2 className="font-heading text-3xl font-bold">{section.title}</h2>
+                                <h2 className="font-heading text-2xl font-bold wrap-break-word sm:text-3xl">{section.title}</h2>
                                 <p className="text-[15px] text-slate-600">Make sure you can do each of these before moving on:</p>
                             </div>
                             <ul className="grid gap-2.5 sm:grid-cols-2">
@@ -170,7 +180,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                         Mastery interviews aren&apos;t connected yet. For now, complete the section when you&apos;re
                                         confident with every goal above.
                                     </p>
-                                    <button type="button" disabled={pending} onClick={() => run(() => finishCheck(section.id))} className={`${primaryButton} self-start`}>
+                                    <button type="button" disabled={pending} onClick={() => run(() => finishCheck(section.id))} className={`${primaryButton} w-full sm:w-auto sm:self-start`}>
                                         {pending ? "Saving…" : "Complete section"}
                                     </button>
                                 </>
@@ -264,7 +274,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
 
             {/* Skip: only on the current section, only when the plan allows it */}
             {isCurrent && allowSkipping && (
-                <details className="self-start text-sm text-slate-500">
+                <details className="w-full text-sm text-slate-500 sm:w-auto sm:self-start">
                     <summary className="cursor-pointer underline-offset-2 hover:underline">Skip this section (logged on your plan)</summary>
                     <form action={(form) => run(() => skipSection(section.id, form.get("reason")))} className="mt-3 flex flex-wrap gap-2">
                         <label htmlFor="skip-reason" className="sr-only">
@@ -277,7 +287,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             placeholder="Why skip? (optional)"
                             className="min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 text-sm text-slate-900"
                         />
-                        <button type="submit" disabled={pending} className={secondaryButton}>
+                        <button type="submit" disabled={pending} className={`${secondaryButton} w-full sm:w-auto`}>
                             Skip section
                         </button>
                     </form>

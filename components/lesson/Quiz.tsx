@@ -42,7 +42,7 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
             <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-1">
                     <span className="text-[13px] font-bold tracking-[0.08em] text-slate-500 uppercase">Practice complete</span>
-                    <h2 className="font-heading text-3xl font-bold">
+                    <h2 className="font-heading text-2xl font-bold sm:text-3xl">
                         {correctCount} of {questions.length} correct
                     </h2>
                 </div>
@@ -60,7 +60,7 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
                 ) : (
                     <p className="rounded-2xl bg-mint-soft p-4 text-[15px] font-semibold text-mint-ink">Perfect score.</p>
                 )}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     {onFinish && (
                         <button type="button" onClick={onFinish} disabled={finishing} className={primaryButton}>
                             {finishing ? "Saving…" : finishLabel}
@@ -80,10 +80,10 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
         <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-3">
-                    <span className="text-[15px] font-bold">
+                    <span className="shrink-0 text-[15px] font-bold">
                         Question {index + 1} of {questions.length}
                     </span>
-                    <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-ink">{question.concept}</span>
+                    <span className="min-w-0 truncate rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-ink">{question.concept}</span>
                 </div>
                 <div className="flex gap-1.5" aria-hidden="true">
                     {questions.map((q, i) => {
@@ -94,7 +94,7 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
                 </div>
             </div>
 
-            <h2 className="font-heading text-2xl leading-snug font-bold">{question.prompt}</h2>
+            <h2 className="font-heading text-xl leading-snug font-bold wrap-break-word sm:text-2xl">{question.prompt}</h2>
 
             <div role="group" aria-label="Answer choices" className="flex flex-col gap-2.5">
                 {question.options.map((o, i) => {
@@ -114,7 +114,7 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
                             disabled={!!picked}
                             aria-pressed={isPicked}
                             onClick={() => pick(o.id)}
-                            className={`flex min-h-14 items-center gap-3.5 rounded-2xl border-2 px-4 py-2.5 text-left text-base font-semibold transition-colors disabled:cursor-default ${tone}`}
+                            className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-[15px] font-semibold wrap-break-word sm:gap-3.5 sm:px-4 sm:text-base transition-colors disabled:cursor-default ${tone}`}
                         >
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-heading text-sm font-bold">
                                 {String.fromCharCode(65 + i)}
@@ -139,7 +139,7 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
                     type="button"
                     disabled={!picked}
                     onClick={() => (isLast ? setShowResults(true) : setIndex((i) => i + 1))}
-                    className={darkButton}
+                    className={`${darkButton} w-full sm:w-auto`}
                 >
                     {isLast ? "See results" : "Next question"}
                     <ArrowRight className="size-4" aria-hidden="true" />

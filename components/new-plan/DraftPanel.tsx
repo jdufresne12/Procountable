@@ -25,9 +25,9 @@ export default function DraftPanel({ outline, streaming, problems, onRegenerate,
     const totalHours = Math.round(sections.reduce((sum, s) => sum + (s?.minutes ?? 0), 0) / 60)
 
     return (
-        <section aria-labelledby="draft-heading" aria-busy={streaming} className={`${card} flex flex-col gap-5 p-6`}>
+        <section aria-labelledby="draft-heading" aria-busy={streaming} className={`${card} flex min-w-0 flex-col gap-5 p-4 sm:p-6`}>
             <div className="flex items-start justify-between gap-3">
-                <h2 id="draft-heading" className="font-heading text-2xl font-bold">
+                <h2 id="draft-heading" className="min-w-0 font-heading text-xl font-bold wrap-break-word sm:text-2xl">
                     {outline?.name ?? "Drafting your plan…"}
                 </h2>
                 <span className="shrink-0 rounded-full bg-sun px-3 py-1 text-xs font-bold text-slate-950">
@@ -65,7 +65,7 @@ export default function DraftPanel({ outline, streaming, problems, onRegenerate,
                         onChange={(e) => setRules({ ...rules, masteryCheck: e.target.checked })} />
                     Mastery interview before each new section
                 </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                <label className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1.5 py-1 text-[15px]">
                     <input type="checkbox" checked={rules.reminderTime !== null} className="size-5 accent-brand"
                         onChange={(e) => setRules({ ...rules, reminderTime: e.target.checked ? "19:30" : null })} />
                     Email reminder each study day at
@@ -95,10 +95,10 @@ export default function DraftPanel({ outline, streaming, problems, onRegenerate,
                         className="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm"
                     />
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" onClick={() => onCommit(rules)} disabled={committing} className={`${primaryButton} flex-1`}>
+                        <button type="button" onClick={() => onCommit(rules)} disabled={committing} className={`${primaryButton} flex-1 basis-40`}>
                             {committing ? "Creating your plan…" : "Commit plan"}
                         </button>
-                        <button type="button" onClick={() => { onRegenerate(note || undefined); setNote("") }} className={secondaryButton}>
+                        <button type="button" onClick={() => { onRegenerate(note || undefined); setNote("") }} className={`${secondaryButton} flex-1 basis-32 sm:flex-none`}>
                             <RefreshCcw className="size-4" aria-hidden="true" />
                             {note ? "Revise" : "Regenerate"}
                         </button>
@@ -111,9 +111,9 @@ export default function DraftPanel({ outline, streaming, problems, onRegenerate,
 
 function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
     return (
-        <div className={`rounded-2xl p-3 ${tone}`}>
+        <div className={`min-w-0 rounded-2xl p-2.5 sm:p-3 ${tone}`}>
             <dt className="text-xs text-slate-700">{label}</dt>
-            <dd className="font-heading text-xl font-bold">{value}</dd>
+            <dd className="truncate font-heading text-lg font-bold sm:text-xl">{value}</dd>
         </div>
     )
 }
@@ -132,8 +132,8 @@ function SectionRow({ index, section, editable, onSave }: {
     if (editing)
         return (
             <li className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3">
-                <input aria-label="Section title" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 font-semibold" />
-                <input aria-label="Section summary" value={summary} onChange={(e) => setSummary(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+                <input aria-label="Section title" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold" />
+                <input aria-label="Section summary" value={summary} onChange={(e) => setSummary(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
                 {error && <p className="text-xs text-coral-ink">{error}</p>}
                 <div className="flex gap-2">
                     <button type="button" className={primaryButton} onClick={async () => {
@@ -147,14 +147,14 @@ function SectionRow({ index, section, editable, onSave }: {
         )
 
     return (
-        <li className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+        <li className="flex items-center gap-2.5 rounded-2xl bg-slate-50 p-2.5 sm:gap-3 sm:p-3">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-950 font-heading text-sm font-bold text-white">{index + 1}</span>
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[15px] font-semibold">{section?.title ?? "…"}</span>
                 <span className="truncate text-[13px] text-slate-500">{section?.summary ?? ""}</span>
             </span>
             {section?.week && (
-                <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-bold">Week {section.week}</span>
+                <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-bold sm:px-2.5"><span className="hidden sm:inline">Week </span><span className="sm:hidden">W</span>{section.week}</span>
             )}
             {editable && (
                 <button type="button" aria-label={`Edit ${section?.title ?? "section"}`} onClick={() => {

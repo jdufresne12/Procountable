@@ -36,13 +36,13 @@ export function PreparingLesson({ sectionId, status, error }: {
     const stuck = status === "pending" && waited >= 30
 
     return (
-        <div className={`${card} flex flex-col items-start gap-4 p-6`} role="status">
+        <div className={`${card} flex flex-col items-start gap-4 p-5 sm:p-6`} role="status">
             <span className="flex size-10 items-center justify-center rounded-xl bg-brand text-white">
                 <Sparkles className="size-5" aria-hidden="true" />
             </span>
             {status === "failed" ? (
                 <>
-                    <p className="font-semibold">We couldn't build this lesson.</p>
+                    <p className="font-semibold">We couldn&apos;t build this lesson.</p>
                     {error && <p className="text-sm text-slate-500">{error}</p>}
                 </>
             ) : (

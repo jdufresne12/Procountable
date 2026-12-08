@@ -39,7 +39,6 @@ export const resourcePickSchema = z.object({
     picks: z.array(z.object({
         index: z.number().int().min(0).describe("Index of the search result in the list"),
         kind: z.enum(["video", "article", "practice", "docs"]),
-        meta: z.string(),
         note: z.string().max(140).describe("One line on why it helps with this section"),
     })).min(1).max(5),
 })
@@ -54,7 +53,7 @@ export function toResources(picks: z.infer<typeof resourcePickSchema>, candidate
             title: candidates[p.index].title,
             url: candidates[p.index].url,
             kind: p.kind,
-            meta: p.meta,
+            meta: p.note, // shown as the resource's subtitle
             note: p.note
         }))
 }
