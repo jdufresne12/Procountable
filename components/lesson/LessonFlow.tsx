@@ -2,13 +2,16 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, BookOpen, Check, ExternalLink, FileText, Lock, PlayCircle, Send, Sparkles, Target } from "lucide-react"
+import { ArrowRight, BookOpen, Check, ExternalLink, FileText, Lock, PlayCircle, Target } from "lucide-react"
 import type { SectionContent } from "@/lib/server/sections"
 import { card, focusRing, primaryButton, secondaryButton } from "@/components/plans/bits"
-import { finishCheck, finishLearn, finishPractice, skipSection } from "@/app/your-plans/[planId]/section/actions"
+import { finishCheck, finishLearn, finishPractice, retryQuiz, skipSection } from "@/app/your-plans/[planId]/section/actions"
 import { useAction } from "./useAction"
 import LessonContent from "./LessonContent"
 import Quiz from "./Quiz"
+import SectionTutor from "./SectionTutor"
+import MasteryInterview from "./MasteryInterview"
+import MasteryResults from "./MasteryResults"
 
 type Props = {
     section: SectionContent
@@ -141,11 +144,13 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                     {step === "practice" &&
                         (section.quiz.length ? (
                             <Quiz
+                                key={section.quizRoundKey} // a new round remounts the quiz with fresh answers
                                 sectionId={section.id}
                                 questions={section.quiz}
                                 onFinish={finishPracticeStep}
                                 finishing={pending}
                                 finishLabel={masteryCheck ? "Go to mastery check" : "Complete section"}
+                                onRetry={() => run(() => retryQuiz(section.id))}
                             />
                         ) : (
                             <p className="text-[15px] text-slate-600">This section has no practice questions.</p>
@@ -156,7 +161,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             <div className="flex flex-col gap-1.5">
                                 <span className="text-[13px] font-bold tracking-[0.08em] text-brand-ink uppercase">Mastery check</span>
                                 <h2 className="font-heading text-2xl font-bold wrap-break-word sm:text-3xl">{section.title}</h2>
-                                <p className="text-[15px] text-slate-600">Make sure you can do each of these before moving on:</p>
+                                <p className="text-[15px] text-slate-600">A short interview on each of these goals. Pass it to unlock the next section.</p>
                             </div>
                             <ul className="grid gap-2.5 sm:grid-cols-2">
                                 {section.objectives.map((o) => (
@@ -167,22 +172,28 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             </ul>
 
                             {isDone ? (
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <p className="rounded-2xl bg-mint-soft p-4 text-[15px] font-semibold text-mint-ink">You completed this section.</p>
-                                    <Link href={planHref} className={secondaryButton}>
-                                        Back to plan
-                                    </Link>
-                                </div>
+                                <>
+                                    {section.mastery && <MasteryResults mastery={section.mastery} />}
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <p className="rounded-2xl bg-mint-soft p-4 text-[15px] font-semibold text-mint-ink">You completed this section.</p>
+                                        <Link href={planHref} className={secondaryButton}>
+                                            Back to plan
+                                        </Link>
+                                    </div>
+                                </>
                             ) : (
                                 <>
-                                    {/* Placeholder until the mastery interview (v2) replaces it */}
-                                    <p className="rounded-2xl bg-brand-soft p-3.5 text-sm text-brand-ink">
-                                        Mastery interviews aren&apos;t connected yet. For now, complete the section when you&apos;re
-                                        confident with every goal above.
-                                    </p>
-                                    <button type="button" disabled={pending} onClick={() => run(() => finishCheck(section.id))} className={`${primaryButton} w-full sm:w-auto sm:self-start`}>
-                                        {pending ? "Saving…" : "Complete section"}
-                                    </button>
+                                    {/* A retry: show what to work on before the next attempt */}
+                                    {section.mastery && !section.checkMessages && <MasteryResults mastery={section.mastery} />}
+                                    <MasteryInterview
+                                        // A new attempt after a retry starts with an empty chat
+                                        key={section.mastery ? String(section.mastery.takenOn) : "first"}
+                                        sectionId={section.id}
+                                        objectives={section.objectives}
+                                        initialMessages={section.checkMessages ?? []}
+                                        onFinish={() => run(() => finishCheck(section.id))}
+                                        finishing={pending}
+                                    />
                                 </>
                             )}
                         </div>
@@ -227,40 +238,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             </section>
                         )}
 
-                        <section aria-labelledby="tutor-heading" className={`${card} flex flex-col gap-3.5 p-5`}>
-                            <div className="flex items-center gap-3">
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
-                                    <Sparkles className="size-4.5" aria-hidden="true" />
-                                </span>
-                                <div>
-                                    <h2 id="tutor-heading" className="font-heading text-lg font-bold">
-                                        Section tutor
-                                    </h2>
-                                    <p className="text-xs text-slate-500">Knows this lesson and your quiz misses</p>
-                                </div>
-                            </div>
-                            <p className="rounded-2xl rounded-tl-sm bg-slate-100 p-3 text-sm leading-relaxed">
-                                Stuck on something in {section.title}? Ask me to explain it another way or give you an extra example.
-                            </p>
-                            <form onSubmit={(e) => e.preventDefault()} className="flex gap-2 rounded-2xl border-2 border-slate-200 p-1.5">
-                                <label htmlFor="tutor-input" className="sr-only">
-                                    Ask the tutor
-                                </label>
-                                <input
-                                    id="tutor-input"
-                                    type="text"
-                                    placeholder="Ask about this section…"
-                                    className="min-w-0 flex-1 bg-transparent px-2 text-sm outline-none"
-                                />
-                                <button
-                                    type="submit"
-                                    aria-label="Send"
-                                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white ${focusRing}`}
-                                >
-                                    <Send className="size-4" aria-hidden="true" />
-                                </button>
-                            </form>
-                        </section>
+                        <SectionTutor sectionId={section.id} sectionTitle={section.title} />
                     </aside>
                 )}
             </div>

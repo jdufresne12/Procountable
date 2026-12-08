@@ -4,8 +4,14 @@ import { z } from "zod"
 import { revalidatePath } from "next/cache"
 import { requireUserId } from "@/lib/server/auth"
 import { PASS_SCORE } from "@/lib/plans/progress"
+import { generateText, Output } from "ai"
+import { models } from "@/lib/ai/models"
+import { rubricSchema, toRubric } from "@/lib/ai/mastery"
+import { graderSystemPrompt } from "@/lib/ai/prompts/mastery"
+import { countAnswers, interviewLength, masteryOutcome } from "@/lib/plans/mastery"
+import { getSectionForCheck, recordMasteryResult, toTranscript } from "@/lib/server/mastery"
 import {
-    advanceStep, completeSection, getQuizScore, getSectionForProgress, recordAnswer,
+    advanceStep, completeSection, getQuizScore, getSectionForProgress, recordAnswer, startQuizRound,
 } from "@/lib/server/progress"
 
 type Result = { ok: true } | { ok: false; error: string }
@@ -55,6 +61,21 @@ export async function submitAnswer(sectionId: unknown, input: unknown): Promise<
     return { ok: true, correct: result.correct }
 }
 
+// "Retry practice": a new round of different questions from the section's pool
+export async function retryQuiz(sectionId: unknown): Promise<Result> {
+    await requireUserId()
+    const id = z.uuid().safeParse(sectionId)
+    if (!id.success) return { ok: false, error: "Section not found." }
+
+    // Like submitAnswer: allowed on current and done sections (review), not locked ones
+    const section = await getSectionForProgress(id.data)
+    if (!section || section.status === "locked") return { ok: false, error: "Section not available." }
+
+    await startQuizRound(section)
+    refresh(section.planId)
+    return { ok: true }
+}
+
 export async function finishPractice(sectionId: unknown): Promise<Result> {
     const loaded = await loadCurrent(sectionId)
     if ("error" in loaded) return { ok: false, error: loaded.error! }
@@ -78,12 +99,42 @@ export async function finishPractice(sectionId: unknown): Promise<Result> {
 }
 
 // Placeholder until the mastery interview (v2) replaces it
+// Grades the mastery interview. Pass / pass with gaps completes the section; retry stays on the check step.
 export async function finishCheck(sectionId: unknown): Promise<Result> {
     const loaded = await loadCurrent(sectionId)
     if ("error" in loaded) return { ok: false, error: loaded.error! }
     const { section } = loaded
+    if (section.currentStep !== "check") {
+        refresh(section.planId) // an earlier click already finished it
+        return { ok: true }
+    }
 
-    if (section.currentStep === "check") await completeSection(section)
+    const userId = await requireUserId()
+    const check = await getSectionForCheck(userId, section.id)
+    if (!check) return { ok: false, error: "This section doesn't have a mastery check right now." }
+
+    // Code decides when the interview is over, not the model
+    const total = interviewLength(check.objectives.length)
+    if (countAnswers(check.messages) < total) return { ok: false, error: `Answer all ${total} questions first.` }
+
+    let rubric: RubricItem[] | null = null
+    try {
+        const { output } = await generateText({
+            model: models.writer,
+            system: graderSystemPrompt(check),
+            prompt: `The interview transcript:\n${JSON.stringify(toTranscript(check.messages))}`,
+            output: Output.object({ schema: rubricSchema }),
+        })
+        rubric = toRubric(output, check.objectives)
+    } catch (err) {
+        console.error("Mastery grading failed", err)
+    }
+    if (!rubric) return { ok: false, error: "Grading didn't work this time. Your answers are saved, so try again." }
+
+    const outcome = masteryOutcome(rubric.map((r) => r.level))
+    const recorded = await recordMasteryResult(userId, check, { outcome, rubric })
+    if (recorded && outcome !== "retry") await completeSection(section)
+
     refresh(section.planId)
     return { ok: true }
 }

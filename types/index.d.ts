@@ -58,6 +58,11 @@ type QuizQuestion = {
     explanation: string
 }
 
+// One practice round: which questions from the section's pool it uses.
+// afterAttemptId: only quiz_attempts with a higher id count (older ones belong to earlier rounds).
+// startedAt: identifies the round (seeds the option shuffle, remounts the quiz).
+type QuizRound = { questionIds: string[]; afterAttemptId: number; startedAt: string }
+
 type ChatMessage = { from: "ai" | "you"; text: string }
 
 type RubricItem = { objective: string; level: MasteryLevel; note: string }

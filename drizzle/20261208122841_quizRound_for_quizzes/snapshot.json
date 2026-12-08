@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7c6ad297-40af-459c-928e-4f07f5846d5b",
+  "prevIds": [
+    "2d36e159-0db4-4718-a30d-0e6c4d20cf09"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sections",
+        "quiz_round"
+      ],
+      "writes": [
+        "s|col|public.sections.quiz_round",
+        "n|col|public.sections.quiz_round",
+        "e|col|public.sections.quiz_round"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "quiz_round",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -49,14 +49,19 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
         }),
     })
 
-    // Send the starter goal once. The ref survives React's dev double-run of effects, and dropping
-    // ?starter from the URL stops a reload from sending it again.
+    // Send the starter goal once. It waits one tick, and cleanup cancels that wait: in dev, React mounts,
+    // unmounts and remounts, and useChat's unmount cleanup calls chat.stop(), which silently drops a message
+    // sent during the first mount. Sending from the timer means only the mount that stays sends it.
+    // The ref stops a re-run of this effect from sending twice; dropping ?starter stops a reload from resending.
     const sentStarter = useRef(false)
     useEffect(() => {
         if (!initialPrompt || sentStarter.current || initialMessages.length > 0) return
-        sentStarter.current = true
-        sendMessage({ text: initialPrompt })
-        window.history.replaceState(null, "", `/your-plans/new?draft=${id}`)
+        const timer = setTimeout(() => {
+            sentStarter.current = true
+            sendMessage({ text: initialPrompt })
+            window.history.replaceState(null, "", `/your-plans/new?draft=${id}`)
+        }, 0)
+        return () => clearTimeout(timer)
     }, [initialPrompt, initialMessages.length, sendMessage, id])
 
     const intake = latestIntake(messages, initialIntake)
@@ -146,7 +151,7 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                             enterKeyHint="send"
                             autoComplete="off"
                             // Still scrolls past max height, just without a visible scrollbar
-                            className="max-h-40 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-1.5 leading-6 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                            className="max-h-40 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-1.5 leading-6 outline-none scrollbar-none [&::-webkit-scrollbar]:hidden"
                         />
                         <button
                             type="submit"

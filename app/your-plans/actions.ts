@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { requireUserId } from "@/lib/server/auth"
 import { inngest } from "@/lib/inngest/client"
 import { getSectionForGeneration, setContentStatus } from "@/lib/server/sections"
-import { pausePlan as pausePlanRow, resumePlan as resumePlanRow, updatePlanSettings } from "@/lib/server/plans"
+import { deletePlan as deletePlanRow, pausePlan as pausePlanRow, resumePlan as resumePlanRow, updatePlanSettings } from "@/lib/server/plans"
 import { completeSection, getSectionForProgress } from "@/lib/server/progress"
 
 type Result = { ok: true } | { ok: false; error: string }
@@ -49,6 +49,20 @@ export async function resumePlan(planId: unknown): Promise<Result> {
 
     await resumePlanRow(id.data)
     refresh(id.data)
+    return { ok: true }
+}
+
+export async function deletePlan(planId: unknown): Promise<Result> {
+    await requireUserId()
+    const id = planIdSchema.safeParse(planId)
+    if (!id.success) return { ok: false, error: "Plan not found." }
+
+    const deleted = await deletePlanRow(id.data)
+    if (!deleted) return { ok: false, error: "Plan not found. It may already be deleted." }
+
+    // Not the plan's own pages: they're gone. The button navigates to /your-plans.
+    revalidatePath("/your-plans")
+    revalidatePath("/")
     return { ok: true }
 }
 

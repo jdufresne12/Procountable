@@ -12,9 +12,11 @@ type Props = {
     onFinish?: () => void
     finishLabel?: string
     finishing?: boolean
+    // Starts a new round on the server; the parent remounts this component with the new questions
+    onRetry: () => void
 }
 
-const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finishing = false }: Props) => {
+const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finishing = false, onRetry }: Props) => {
     const [index, setIndex] = useState(0)
     const [answers, setAnswers] = useState<Record<string, string>>({})
     const [showResults, setShowResults] = useState(false)
@@ -29,12 +31,6 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
         setAnswers((prev) => ({ ...prev, [question.id]: optionId }))
         // Save in the background. The server grades it again, and that saved grade is what "finish" checks.
         void submitAnswer(sectionId, { questionId: question.id, choiceId: optionId })
-    }
-
-    const restart = () => {
-        setAnswers({})
-        setIndex(0)
-        setShowResults(false)
     }
 
     if (showResults) {
@@ -67,9 +63,9 @@ const Quiz = ({ sectionId, questions, onFinish, finishLabel = "Continue", finish
                             <ArrowRight className="size-4" aria-hidden="true" />
                         </button>
                     )}
-                    <button type="button" onClick={restart} className={secondaryButton}>
+                    <button type="button" onClick={onRetry} disabled={finishing} className={secondaryButton}>
                         <RotateCcw className="size-4" aria-hidden="true" />
-                        Retry practice
+                        {finishing ? "Loading…" : "Retry with new questions"}
                     </button>
                 </div>
             </div>

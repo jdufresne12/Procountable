@@ -1,3 +1,4 @@
+import { QUIZ_POOL_SIZE, QUIZ_SIZE } from "@/lib/plans/quiz"
 import type { SectionForGeneration } from "@/lib/server/sections"
 
 function about(s: SectionForGeneration) {
@@ -33,8 +34,11 @@ export function quizPrompt(s: SectionForGeneration) {
 
         ${about(s)}
 
-        Write 5 multiple-choice questions that test the objectives, using the lesson provided.
-        - Each question tests one objective; set "concept" to that objective in a few words.
+        Write a pool of ${QUIZ_POOL_SIZE} multiple-choice questions that test the objectives, using the lesson provided.
+        Learners get ${QUIZ_SIZE} of them at a time, and a different set when they retry, so:
+        - Spread the questions evenly across the objectives.
+        - Each question tests one objective; set "concept" to that objective in a few words, worded the same way for every question on it.
+        - Questions on the same objective test it from different angles (a definition, an example, a mistake to spot, applying it). No near-duplicates.
         - 4 options, exactly one correct. Wrong options are plausible mistakes, not jokes.
         - Vary the position of the correct answer.
         - The explanation says why the right answer is right in 1-2 sentences.

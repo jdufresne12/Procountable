@@ -1,17 +1,19 @@
 import "server-only"
-import { and, asc, eq, gt } from "drizzle-orm"
+import { and, asc, desc, eq, gt } from "drizzle-orm"
 import { db } from "@/db"
 import { plans, quizAttempts, scheduleEntries, sections } from "@/db/schema"
 import { todayIn } from "@/lib/dates"
 import { queueSectionGeneration } from "@/lib/inngest/queue"
 import { scoreQuiz, type Step } from "@/lib/plans/progress"
+import { defaultRound, pickRound } from "@/lib/plans/quiz"
+import { addQuizMiss } from "./redo"
 import { requireUserId } from "./auth"
 
 export async function getSectionForProgress(sectionId: string) {
     const userId = await requireUserId()
     return db.query.sections.findFirst({
         where: { id: sectionId, plan: { userId } },
-        columns: { id: true, planId: true, number: true, status: true, currentStep: true, quiz: true },
+        columns: { id: true, planId: true, number: true, status: true, currentStep: true, quiz: true, quizRound: true },
         with: { plan: { columns: { rules: true, timezone: true, lifecycle: true } } }
     })
 }
@@ -77,23 +79,60 @@ export async function completeSection(section: ProgressSection, opts: { skipReas
     await queueSectionGeneration(userId, toQueue)
 }
 
+// The round being answered right now: the saved one, or the default first round
+function currentRound(section: ProgressSection) {
+    return section.quizRound ?? defaultRound(section.quiz)
+}
+
+async function getAttempts(sectionId: string, userId: string, afterAttemptId = 0) {
+    return db
+        .select({ id: quizAttempts.id, questionId: quizAttempts.questionId, correct: quizAttempts.correct })
+        .from(quizAttempts)
+        .where(and(eq(quizAttempts.userId, userId), eq(quizAttempts.sectionId, sectionId), gt(quizAttempts.id, afterAttemptId)))
+        .orderBy(asc(quizAttempts.id)) // oldest first, so the newest answer wins
+}
+
 export async function recordAnswer(section: ProgressSection, questionId: string, choiceId: string) {
     const userId = await requireUserId()
+    // Only questions in the current round can be answered
+    if (!currentRound(section).questionIds.includes(questionId)) return null
     const question = section.quiz.find((q) => q.id === questionId)
     if (!question || !question.options.some((o) => o.id === choiceId)) return null
 
     const correct = question.answerId === choiceId
     await db.insert(quizAttempts).values({ userId, sectionId: section.id, questionId, choiceId, correct })
+    // Every miss goes to the redo queue, even in a round the user goes on to pass
+    if (!correct) await addQuizMiss(userId, { id: section.id, planId: section.planId, timezone: section.plan.timezone }, question)
     return { correct }
 }
 
+// Grades the current round only: its questions, answered since the round started
 export async function getQuizScore(section: ProgressSection) {
     const userId = await requireUserId()
-    const attempts = await db
-        .select({ questionId: quizAttempts.questionId, correct: quizAttempts.correct })
-        .from(quizAttempts)
-        .where(and(eq(quizAttempts.userId, userId), eq(quizAttempts.sectionId, section.id)))
-        .orderBy(asc(quizAttempts.id)) // oldest first, so the newest answer wins in scoreQuiz
+    const round = currentRound(section)
+    const attempts = await getAttempts(section.id, userId, round.afterAttemptId)
+    return scoreQuiz(round.questionIds, attempts)
+}
 
-    return scoreQuiz(section.quiz.map((q) => q.id), attempts)
+// Start a new practice round with different questions from the pool (no AI call)
+export async function startQuizRound(section: ProgressSection) {
+    const userId = await requireUserId()
+    const attempts = await getAttempts(section.id, userId)
+    const current = currentRound(section)
+
+    // Answers saved after this id belong to the new round. Read the newest id across the section,
+    // so the watermark is right even if the user's own history is empty.
+    const [latest] = await db
+        .select({ id: quizAttempts.id })
+        .from(quizAttempts)
+        .where(eq(quizAttempts.sectionId, section.id))
+        .orderBy(desc(quizAttempts.id))
+        .limit(1)
+
+    const round: QuizRound = {
+        questionIds: pickRound(section.quiz, attempts, current),
+        afterAttemptId: latest?.id ?? 0,
+        startedAt: new Date().toISOString(),
+    }
+    await db.update(sections).set({ quizRound: round }).where(eq(sections.id, section.id))
 }

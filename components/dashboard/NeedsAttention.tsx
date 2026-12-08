@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { AlertTriangle, ArrowRight, FilePen, Pause, XCircle } from "lucide-react"
+import { AlertTriangle, ArrowRight, FilePen, Pause, RotateCcw, XCircle } from "lucide-react"
 import { formatDayLabel, formatShortDate } from "@/lib/dates"
 import type { AttentionItem } from "@/lib/server/dashboard"
 import PauseResumeButton from "@/components/plans/PauseResumeButton"
@@ -39,6 +39,18 @@ const NeedsAttention = ({ items }: { items: AttentionItem[] }) => {
                                 </p>
                                 <Link href={item.href} className={linkClass}>
                                     Retry
+                                    <ArrowRight className="size-4" aria-hidden="true" />
+                                </Link>
+                            </>
+                        )}
+                        {item.kind === "redo" && (
+                            <>
+                                <RotateCcw className="size-5 shrink-0 text-sun-ink" aria-hidden="true" />
+                                <p className="min-w-0 flex-1 basis-60 text-[15px]">
+                                    <strong>Redo queue:</strong> {item.count} item{item.count === 1 ? "" : "s"} due for review
+                                </p>
+                                <Link href={item.href} className={linkClass}>
+                                    Review
                                     <ArrowRight className="size-4" aria-hidden="true" />
                                 </Link>
                             </>
@@ -83,6 +95,7 @@ const NeedsAttention = ({ items }: { items: AttentionItem[] }) => {
 function itemKey(item: AttentionItem) {
     if (item.kind === "draft") return `draft-${item.draftId}`
     if (item.kind === "moreDrafts") return "more-drafts"
+    if (item.kind === "redo") return "redo"
     return `${item.kind}-${item.planId}`
 }
 

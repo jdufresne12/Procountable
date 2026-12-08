@@ -1,0 +1,1 @@
+ALTER TABLE "sections" ADD COLUMN "quiz_round" jsonb;

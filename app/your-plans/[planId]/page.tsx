@@ -153,16 +153,25 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
                                 {activity.redo?.length || 0}
                             </span>
                         </div>
+                        {activity.redo.some((r) => r.due) && (
+                            <Link href="/redo" className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-brand-ink hover:underline">
+                                Review {activity.redo.filter((r) => r.due).length} due now
+                                <ArrowRight className="size-4" aria-hidden="true" />
+                            </Link>
+                        )}
                         {activity.redo?.length === 0 ? (
                             <p className="text-sm text-slate-500">Nothing to redo. Missed questions show up here.</p>
                         ) : (
                             <ul className="flex flex-col gap-2">
                                 {activity.redo?.map((r) => (
-                                    <li key={r.prompt} className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3">
+                                    <li key={r.id} className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3">
                                         <RotateCcw className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden="true" />
                                         <span className="min-w-0 flex-1 text-sm">
                                             {r.prompt}
-                                            <span className="block text-xs text-slate-500">From section {r.section}</span>
+                                            <span className="block text-xs text-slate-500">
+                                                {r.section ? `From section ${r.section} · ` : ""}
+                                                {r.due ? "Due now" : `Back on ${formatShortDate(r.nextReviewOn)}`}
+                                            </span>
                                         </span>
                                     </li>
                                 ))}

@@ -17,7 +17,7 @@ export const quizDraftSchema = z.object({
         options: z.array(z.string()).length(4),
         answerIndex: z.number().int().min(0).max(3),
         explanation: z.string().describe("Why the right answer is right"),
-    })).min(3).max(6),
+    })).min(3).max(25), // asked for QUIZ_POOL_SIZE in the prompt; the limits only stop broken output
 })
 
 export function toQuizQuestions(draft: z.infer<typeof quizDraftSchema>): QuizQuestion[] {

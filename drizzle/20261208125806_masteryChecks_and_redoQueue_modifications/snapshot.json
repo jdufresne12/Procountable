@@ -1,0 +1,151 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d720e62f-2f77-4e26-905a-7b7879c087e8",
+  "prevIds": [
+    "7c6ad297-40af-459c-928e-4f07f5846d5b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "redo_items",
+        "question_id"
+      ],
+      "writes": [
+        "s|col|public.redo_items.question_id",
+        "n|col|public.redo_items.question_id",
+        "e|col|public.redo_items.question_id"
+      ],
+      "reads": [
+        "n|tbl|public.redo_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "redo_items",
+        "stage"
+      ],
+      "writes": [
+        "s|col|public.redo_items.stage",
+        "n|col|public.redo_items.stage",
+        "e|col|public.redo_items.stage"
+      ],
+      "reads": [
+        "n|tbl|public.redo_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sections",
+        "check_messages"
+      ],
+      "writes": [
+        "s|col|public.sections.check_messages",
+        "n|col|public.sections.check_messages",
+        "e|col|public.sections.check_messages"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "redo_items"
+      ],
+      "writes": [
+        "s|uq|public.redo_items.redo_items_section_id_question_id_unique",
+        "n|uq|public.redo_items.redo_items_section_id_question_id_unique",
+        "e|uq|public.redo_items.redo_items_section_id_question_id_unique",
+        "n|con|public.redo_items.redo_items_section_id_question_id_unique",
+        "n|rel|public.redo_items_section_id_question_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.redo_items",
+        "n|sch|public",
+        "n|col|public.redo_items.section_id",
+        "n|col|public.redo_items.question_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redo_items",
+        "name": "question_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redo_items",
+        "name": "stage",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "check_messages",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redo_items",
+        "name": "redo_items_section_id_question_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "section_id",
+          "question_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { Breadcrumbs, card } from "@/components/plans/bits"
 import PlanSettingsForm from "@/components/plans/PlanSettingsForm"
+import DeletePlanButton from "@/components/plans/DeletePlanButton"
 import { getPlanSummary } from "@/lib/server/plans"
 
 export default async function EditPlanPage(props: PageProps<"/your-plans/[planId]/edit">) {
@@ -28,6 +29,19 @@ export default async function EditPlanPage(props: PageProps<"/your-plans/[planId
 
             <section className={`${card} p-4 sm:p-8`}>
                 <PlanSettingsForm planId={plan.id} name={plan.name} color={plan.color} rules={plan.rules} />
+            </section>
+
+            <section aria-labelledby="delete-heading" className={`${card} flex flex-col gap-3 p-4 sm:p-8`}>
+                <div className="flex flex-col gap-1">
+                    <h2 id="delete-heading" className="font-heading text-lg font-bold">
+                        Delete plan
+                    </h2>
+                    <p className="text-[15px] text-slate-600">
+                        Removes this plan with all its sections, progress and quiz history. This can&apos;t be undone. To take a
+                        break instead, pause the plan from its page.
+                    </p>
+                </div>
+                <DeletePlanButton planId={plan.id} name={plan.name} />
             </section>
         </main>
     )

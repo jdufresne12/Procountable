@@ -80,7 +80,9 @@ export const sections = snakeCase.table("sections",
         objectives: jsonb().$type<string[]>().notNull().default([]),
         lesson: jsonb().$type<LessonBlock[]>(),
         resources: jsonb().$type<LessonResource[]>().notNull().default([]),
-        quiz: jsonb().$type<QuizQuestion[]>().notNull().default([]),
+        quiz: jsonb().$type<QuizQuestion[]>().notNull().default([]), // the whole question pool
+        quizRound: jsonb().$type<QuizRound>(), // which pool questions the current practice round uses; null = default first round
+        checkMessages: jsonb().$type<UIMessage[]>(), // mastery interview in progress; null = none. Moves to mastery_checks when graded
         skippedAt: timestamp({ withTimezone: true }),
         skipReason: text(),
         ...timestamps,
@@ -124,11 +126,16 @@ export const redoItems = snakeCase.table("redo_items",
         sectionId: uuid().references(() => sections.id, { onDelete: "set null" }),
         concept: text().notNull(),
         prompt: text().notNull(),
+        questionId: text(), // quiz question in the section's pool; null = a mastery-check gap
+        stage: integer().notNull().default(0), // how far along the spaced schedule (lib/plans/redo.ts) it is
         nextReviewOn: date({ mode: "string" }).notNull(),
         resolvedAt: timestamp({ withTimezone: true }),
         createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     },
-    (t) => [index().on(t.userId, t.nextReviewOn)],
+    (t) => [
+        index().on(t.userId, t.nextReviewOn),
+        unique().on(t.sectionId, t.questionId), // one item per missed question; nulls (gaps) don't clash
+    ],
 )
 
 // ______ Schedule Entries ______

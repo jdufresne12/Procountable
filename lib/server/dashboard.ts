@@ -6,6 +6,7 @@ import { addDays, mondayOf, todayIn, weekdayOf } from "@/lib/dates"
 import { getSectionSteps, lessonHref, planHref, planProgress } from "@/lib/helpers"
 import { requireUserId } from "./auth"
 import { getDrafts } from "./drafts"
+import { countDueRedo } from "./redo"
 
 const DEFAULT_TIME_ZONE = "America/New_York"
 const DRAFTS_SHOWN = 3 // in "needs attention"; the rest are behind "See all drafts"
@@ -37,6 +38,8 @@ export async function getDashboard(weekOffset: number) {
     const userId = await requireUserId()
 
     const draftsPromise = getDrafts()
+
+    const redoDuePromise = countDueRedo() // started early, like drafts
     const plans = await db.query.plans.findMany({
         where: { userId, lifecycle: { ne: "completed" } },
         orderBy: { createdAt: "desc" },
@@ -203,7 +206,7 @@ export async function getDashboard(weekOffset: number) {
         : null
 
     // ---- Needs attention ----
-    const drafts = await draftsPromise
+    const [drafts, redoDue] = await Promise.all([draftsPromise, redoDuePromise])
     const attention: AttentionItem[] = [
         ...missed
             .filter((m) => m.count > 0)
@@ -228,6 +231,7 @@ export async function getDashboard(weekOffset: number) {
                 sectionTitle: p.current!.title,
                 href: lessonHref(p.id, p.current!.number),
             })),
+        ...(redoDue > 0 ? [{ kind: "redo", count: redoDue, href: "/redo" } as const] : []),
         ...paused.map((p): AttentionItem => ({ kind: "paused", planId: p.id, planName: p.name, pausedOn: p.pausedOn })),
         ...drafts
             .slice(0, DRAFTS_SHOWN)
@@ -260,6 +264,7 @@ export type AttentionItem =
     | { kind: "paused"; planId: string; planName: string; pausedOn: string | null }
     | { kind: "draft"; draftId: string; title: string; stage: string; outlined: boolean; href: string }
     | { kind: "moreDrafts"; count: number }
+    | { kind: "redo"; count: number; href: string }
 
 export type Dashboard = Awaited<ReturnType<typeof getDashboard>>
 export type DashboardUpNext = NonNullable<Dashboard["upNext"]>

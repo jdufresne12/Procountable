@@ -2,7 +2,7 @@ import "server-only"
 import { cache } from "react"
 import { and, eq, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { plans, scheduleEntries, sections } from "@/db/schema"
+import { planDrafts, plans, scheduleEntries, sections } from "@/db/schema"
 import { addDays, todayIn } from "@/lib/dates"
 import { resumeShiftDays } from "@/lib/plans/schedule"
 import type { PlanRules } from "@/lib/plans/rules"
@@ -23,7 +23,7 @@ export const getPlanSummary = cache(async (planId: string) => {
         with: {
             sections: {
                 orderBy: { number: "asc" },
-                columns: { lesson: false, quiz: false, resources: false },
+                columns: { lesson: false, quiz: false, quizRound: false, resources: false },
                 with: {
                     masteryChecks: {
                         orderBy: { takenOn: "desc" },
@@ -55,7 +55,7 @@ export const getPlanActivity = cache(async (planId: string) => {
     const userId = await requireUserId()
     const row = await db.query.plans.findFirst({
         where: { id: planId, userId },
-        columns: { id: true },
+        columns: { id: true, timezone: true },
         with: {
             redoItems: {
                 where: { resolvedAt: { isNull: true } },
@@ -83,6 +83,8 @@ export const getPlanActivity = cache(async (planId: string) => {
             id: r.id,
             prompt: r.prompt,
             section: r.section?.number ?? null,
+            nextReviewOn: r.nextReviewOn,
+            due: r.nextReviewOn <= todayIn(row.timezone),
         })),
     }
 })
@@ -155,6 +157,27 @@ export const getNavPlans = cache(async () => {
  *
  * @returns true if this call paused the plan
  */
+/**
+ * Permanently deletes a plan. The database cascades to its sections, quiz attempts, mastery checks,
+ * schedule entries and redo items. The draft that created it is set to `set null` instead, so it's
+ * deleted here too (it holds the intake chat).
+ * Returns false if it's not the user's plan or was already deleted (e.g. a double click).
+ */
+export async function deletePlan(planId: string) {
+    const userId = await requireUserId()
+    return db.transaction(async (tx) => {
+        // Draft first: deleting the plan would set its planId to null, and then it couldn't be found.
+        // Filtered by userId too, so another user's plan id matches nothing.
+        await tx.delete(planDrafts).where(and(eq(planDrafts.planId, planId), eq(planDrafts.userId, userId)))
+
+        const [deleted] = await tx
+            .delete(plans)
+            .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+            .returning({ id: plans.id })
+        return !!deleted
+    })
+}
+
 export async function pausePlan(planId: string) {
     const userId = await requireUserId()
     const plan = await db.query.plans.findFirst({ where: { id: planId, userId }, columns: { timezone: true } })
