@@ -20,7 +20,9 @@ export async function getSectionForProgress(sectionId: string) {
 export type ProgressSection = NonNullable<Awaited<ReturnType<typeof getSectionForProgress>>>
 
 // Move the current section from one step to the next.
+// Returns true only if this call moved it (false on a repeat click or a race).
 export async function advanceStep(sectionId: string, from: Step, to: Step) {
+    let didMove = false
     await db.transaction(async (tx) => {
         const [moved] = await tx
             .update(sections)
@@ -28,17 +30,22 @@ export async function advanceStep(sectionId: string, from: Step, to: Step) {
             .where(and(eq(sections.id, sectionId), eq(sections.status, "current"), eq(sections.currentStep, from)))
             .returning({ id: sections.id })
 
-        if (moved)
+        if (moved) {
+            didMove = true
             await tx
                 .update(scheduleEntries)
                 .set({ done: true })
                 .where(and(eq(scheduleEntries.sectionId, sectionId), eq(scheduleEntries.step, from)))
+        }
     })
+    return didMove
 }
 
+// Returns true only if this call completed it (false if an earlier click already did).
 export async function completeSection(section: ProgressSection, opts: { skipReason?: string } = {}) {
     const userId = await requireUserId()
     const toQueue: string[] = []
+    let didComplete = false
 
     await db.transaction(async (tx) => {
         const [done] = await tx
@@ -52,6 +59,7 @@ export async function completeSection(section: ProgressSection, opts: { skipReas
             .returning({ id: sections.id })
 
         if (!done) return // an earlier click already completed it
+        didComplete = true
 
         await tx.update(scheduleEntries).set({ done: true }).where(eq(scheduleEntries.sectionId, section.id))
 
@@ -77,6 +85,7 @@ export async function completeSection(section: ProgressSection, opts: { skipReas
 
     // After the commit, so the job finds the rows (same rule as milestone 6)
     await queueSectionGeneration(userId, toQueue)
+    return didComplete
 }
 
 // The round being answered right now: the saved one, or the default first round

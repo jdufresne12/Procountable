@@ -23,7 +23,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
     const current = plan.sections.find((s) => s.status === "current")
 
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
+        <main className="page flex flex-col gap-6 py-6 sm:py-8 lg:py-10">
             <header className="flex flex-col gap-4">
                 <Breadcrumbs
                     items={[

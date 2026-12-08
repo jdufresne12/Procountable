@@ -1,6 +1,7 @@
 "use server"
 
 import { z } from "zod"
+import { planColor } from "@/db/schema"
 import { revalidatePath } from "next/cache"
 import { requireUserId } from "@/lib/server/auth"
 import { inngest } from "@/lib/inngest/client"
@@ -68,7 +69,7 @@ export async function deletePlan(planId: unknown): Promise<Result> {
 
 const settingsSchema = z.object({
     name: z.string().trim().min(1, "Give the plan a name.").max(80, "Keep the name under 80 characters."),
-    color: z.enum(["violet", "sun", "coral"]),
+    color: z.enum(planColor.enumValues),
     masteryCheck: z.boolean(),
     allowSkipping: z.boolean(),
     reminderTime: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/)]), // "" = no reminders

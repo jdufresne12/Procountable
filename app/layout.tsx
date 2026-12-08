@@ -1,23 +1,23 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Navbar from "../components/navbar/Navbar";
 import { ClerkProvider, Show } from "@clerk/nextjs";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// All three are variable fonts, so no weight list is needed
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
-  weight: ["500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -25,15 +25,21 @@ export const metadata: Metadata = {
   description: "Your personal AI tutor",
 };
 
+// viewport-fit=cover lets the mobile tab bar sit above the home indicator (safe-area insets)
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "white", // matches the nav bar
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col md:flex-row">
+      <body className="flex min-h-full flex-col">
         <ClerkProvider
-          appearance={{ variables: { colorPrimary: "#5b3df5" } }}
+          appearance={{ variables: { colorPrimary: "var(--primary)", fontFamily: "var(--font-inter)", borderRadius: "0.75rem" } }}
           afterSignOutUrl="/sign-in"
         >
           <Show when={"signed-in"}>

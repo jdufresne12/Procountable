@@ -1,19 +1,27 @@
 import Link from "next/link"
+import { cn } from "cn"
 import { Check, Lock } from "lucide-react"
 import { planColorClasses } from "@/lib/plan-colors"
 import { PlanListItem, type PlanSummary } from "@/lib/server/plans"
 import { badgeTones } from "@/lib/helpers"
+import { buttonVariants } from "@/components/ui/button"
+import { cardBase } from "@/components/ui/card"
+import { badgeVariants } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
 
 // Small presentational pieces shared by the plan, lesson and "your plans" pages.
+// The class constants come from components/ui, so there is one button/card/badge system.
 
-export const card = "rounded-3xl border border-slate-200 bg-white"
-export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-export const primaryButton = `inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-ink ${focusRing}`
-export const darkButton = `inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${focusRing}`
-export const secondaryButton = `inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 ${focusRing}`
+export const card = cardBase
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+export const primaryButton = buttonVariants()
+export const darkButton = buttonVariants({ variant: "ink" })
+export const secondaryButton = buttonVariants({ variant: "secondary" })
+/** Small mono label above a heading ("SECTION 2 OF 4") */
+export const eyebrow = "font-mono text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase"
 
 export function PlanSwatch({ color, className = "size-3" }: { color: PlanColor; className?: string }) {
-    return <span className={`shrink-0 rounded ${planColorClasses[color].swatch} ${className}`} aria-hidden="true" />
+    return <span className={`shrink-0 rounded-full ${planColorClasses[color].solid} ${className}`} aria-hidden="true" />
 }
 
 export function PlanStatusBadge({ lifecycle, schedule, daysBehind }: PlanSummary | PlanListItem) {
@@ -27,23 +35,12 @@ export function PlanStatusBadge({ lifecycle, schedule, daysBehind }: PlanSummary
     }
 
     return (
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{statusLabel}</span>
+        <span className={cn(badgeVariants(), tone)}>{statusLabel}</span>
     )
 }
 
-export function ProgressBar({ value, color, className = "h-2" }: { value: number; color: PlanColor; className?: string }) {
-    return (
-        <div
-            className={`overflow-hidden rounded-full bg-slate-200 ${className}`}
-            role="progressbar"
-            aria-valuenow={value}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Plan progress"
-        >
-            <div className={`h-full rounded-full ${planColorClasses[color].bar}`} style={{ width: `${value}%` }} />
-        </div>
-    )
+export function ProgressBar({ value, color, className = "h-2.5" }: { value: number; color: PlanColor; className?: string }) {
+    return <Progress value={value} label="Plan progress" className={className} fillClassName={planColorClasses[color].bar} />
 }
 
 /** Check / ring / lock mark for a section */
@@ -51,19 +48,19 @@ export function SectionMark({ status, size = "md" }: { status: StepState; size?:
     const box = size === "lg" ? "size-9" : "size-6"
     if (status === "done")
         return (
-            <span className={`flex ${box} shrink-0 items-center justify-center rounded-full bg-sun text-slate-950`}>
+            <span className={`flex ${box} shrink-0 items-center justify-center rounded-full bg-mint text-foreground`}>
                 <Check className={size === "lg" ? "size-4.5" : "size-3.5"} strokeWidth={3} aria-hidden="true" />
                 <span className="sr-only">Done</span>
             </span>
         )
     if (status === "current")
         return (
-            <span className={`${box} shrink-0 rounded-full border-[6px] border-brand`}>
+            <span className={`${box} shrink-0 rounded-full border-[6px] border-brand bg-card`}>
                 <span className="sr-only">In progress</span>
             </span>
         )
     return (
-        <span className={`flex ${box} shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500`}>
+        <span className={`flex ${box} shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-subtle-foreground`}>
             <Lock className={size === "lg" ? "size-4" : "size-3.5"} aria-hidden="true" />
             <span className="sr-only">Locked</span>
         </span>
@@ -78,7 +75,7 @@ const outcomeTones: Record<MasteryOutcome, { label: string; className: string }>
 
 export function OutcomeBadge({ outcome }: { outcome: MasteryOutcome }) {
     const { label, className } = outcomeTones[outcome]
-    return <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${className}`}>{label}</span>
+    return <span className={cn(badgeVariants(), className)}>{label}</span>
 }
 
 const levelTones: Record<MasteryLevel, { label: string; className: string }> = {
@@ -89,18 +86,18 @@ const levelTones: Record<MasteryLevel, { label: string; className: string }> = {
 
 export function LevelBadge({ level }: { level: MasteryLevel }) {
     const { label, className } = levelTones[level]
-    return <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${className}`}>{label}</span>
+    return <span className={cn(badgeVariants(), className)}>{label}</span>
 }
 
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
     return (
-        <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
+        <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
             <ol className="flex flex-wrap items-center gap-1.5">
                 {items.map((item, i) => (
                     <li key={item.label} className="flex items-center gap-1.5">
-                        {i > 0 && <span aria-hidden="true">/</span>}
+                        {i > 0 && <span aria-hidden="true" className="text-border-strong">/</span>}
                         {item.href ? (
-                            <Link href={item.href} className="font-semibold text-brand-ink hover:underline">
+                            <Link href={item.href} className="rounded-sm font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                                 {item.label}
                             </Link>
                         ) : (

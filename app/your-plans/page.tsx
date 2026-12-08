@@ -30,7 +30,7 @@ export default async function YourPlansPage(props: PageProps<"/your-plans">) {
     const visible = tab === "drafts" ? [] : allPlans.filter((p) => p.lifecycle === tab)
 
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
+        <main className="page flex flex-col gap-7 py-6 sm:py-8 lg:py-10">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
                     <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Your plans</h1>

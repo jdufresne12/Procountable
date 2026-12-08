@@ -10,6 +10,7 @@ import { rubricSchema, toRubric } from "@/lib/ai/mastery"
 import { graderSystemPrompt } from "@/lib/ai/prompts/mastery"
 import { countAnswers, interviewLength, masteryOutcome } from "@/lib/plans/mastery"
 import { getSectionForCheck, recordMasteryResult, toTranscript } from "@/lib/server/mastery"
+import { recordStudyDay } from "@/lib/server/streak"
 import {
     advanceStep, completeSection, getQuizScore, getSectionForProgress, recordAnswer, startQuizRound,
 } from "@/lib/server/progress"
@@ -39,7 +40,10 @@ export async function finishLearn(sectionId: unknown): Promise<Result> {
     if ("error" in loaded) return { ok: false, error: loaded.error! }
     const { section } = loaded
 
-    if (section.currentStep === "learn") await advanceStep(section.id, "learn", "practice")
+    if (section.currentStep === "learn") {
+        const moved = await advanceStep(section.id, "learn", "practice")
+        if (moved) await recordStudyDay(await requireUserId(), section.plan.timezone)
+    }
     refresh(section.planId)
     return { ok: true }
 }
@@ -90,8 +94,10 @@ export async function finishPractice(sectionId: unknown): Promise<Result> {
                 error: `You scored ${Math.round(score * 100)}%. Review the explanations and retake the quiz. You need ${PASS_SCORE * 100}% to move on.`,
             }
 
-        if (section.plan.rules.masteryCheck) await advanceStep(section.id, "practice", "check")
-        else await completeSection(section)
+        const moved = section.plan.rules.masteryCheck
+            ? await advanceStep(section.id, "practice", "check")
+            : await completeSection(section)
+        if (moved) await recordStudyDay(await requireUserId(), section.plan.timezone)
     }
 
     refresh(section.planId)
@@ -133,7 +139,10 @@ export async function finishCheck(sectionId: unknown): Promise<Result> {
 
     const outcome = masteryOutcome(rubric.map((r) => r.level))
     const recorded = await recordMasteryResult(userId, check, { outcome, rubric })
-    if (recorded && outcome !== "retry") await completeSection(section)
+    if (recorded && outcome !== "retry") {
+        const completed = await completeSection(section)
+        if (completed) await recordStudyDay(userId, section.plan.timezone)
+    }
 
     refresh(section.planId)
     return { ok: true }

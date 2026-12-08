@@ -9,7 +9,7 @@ import type { PlanSection } from "./server/plans"
 export const badgeTones = {
     "on-track": "bg-mint-soft text-mint-ink",
     behind: "bg-coral-soft text-coral-ink",
-    paused: "bg-slate-100 text-slate-700",
+    paused: "bg-foreground/[0.06] text-muted-foreground",
     completed: "bg-brand-soft text-brand-ink",
 } as const
 

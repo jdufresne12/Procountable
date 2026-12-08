@@ -1,20 +1,10 @@
-type NavIconName = "dashboard" | "plans"
-type PlanColor = "violet" | "sun" | "coral"
+type PlanColor = "violet" | "sun" | "coral" | "berry" | "rose" | "lime" | "mint" | "teal" | "sky" | "ink" // matches the plan_color enum in db/schema.ts
 type PlanStatus = "on-track" | "behind"
 type PlanLifecycle = "active" | "paused" | "completed"
 type StepState = "done" | "current" | "locked"
 type LessonStep = "learn" | "practice" | "check"
 type MasteryLevel = "strong" | "solid" | "gap"
 type MasteryOutcome = "pass" | "pass-with-gaps" | "retry"
-
-type NavNode = {
-    title: string
-    href: string
-    icon?: NavIconName
-    dotClass?: string
-    status?: StepState
-    children?: NavNode[]
-}
 
 // ---------------------------------------------------------------------------
 // Plan summary: what lists and cards need. Derived from a PlanRecord.

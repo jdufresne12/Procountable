@@ -11,7 +11,11 @@ import { PlanRules } from "@/lib/plans/rules"
 // _______ ENUMS _______
 export const draftStatus = pgEnum("draft_status", ["intake", "outlined", "committed", "abandoned"])
 export const masteryOutcome = pgEnum("mastery_outcome", ["pass", "pass-with-gaps", "retry"])
-export const planColor = pgEnum("plan_color", ["violet", "sun", "coral"])
+export const planColor = pgEnum("plan_color", [
+    "violet", "sun", "coral",
+    // Added for the redesign. Appended (not reordered) so the migration is a plain ADD VALUE.
+    "berry", "rose", "lime", "mint", "teal", "sky", "ink",
+])
 export const planLifecycle = pgEnum("plan_lifecycle", ["active", "paused", "completed"])
 export const planSchedule = pgEnum("plan_schedule", ["on-track", "behind"])
 export const sectionContentStatus = pgEnum("section_content_status", ["pending", "generating", "ready", "failed"])

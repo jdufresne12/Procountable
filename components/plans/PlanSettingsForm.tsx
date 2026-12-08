@@ -5,7 +5,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Check } from "lucide-react"
 import type { PlanRules } from "@/lib/plans/rules"
-import { planColorClasses } from "@/lib/plan-colors"
+import { PLAN_COLOR_STYLES } from "@/lib/plan-colors"
+import { inputClass as fieldClass } from "@/components/ui/input"
 import { savePlanSettings } from "@/app/your-plans/actions"
 import { useAction } from "@/components/lesson/useAction"
 import { focusRing, primaryButton, secondaryButton } from "./bits"
@@ -17,13 +18,9 @@ type Props = {
     rules: PlanRules
 }
 
-const colors: { id: PlanColor; label: string }[] = [
-    { id: "violet", label: "Violet" },
-    { id: "sun", label: "Sun" },
-    { id: "coral", label: "Coral" },
-]
+const colors = Object.keys(PLAN_COLOR_STYLES) as PlanColor[]
 
-const inputClass = "rounded-xl border-2 border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
+const inputClass = `${fieldClass} h-11`
 
 const PlanSettingsForm = ({ planId, name: initialName, color: initialColor, rules }: Props) => {
     const router = useRouter()
@@ -63,20 +60,54 @@ const PlanSettingsForm = ({ planId, name: initialName, color: initialColor, rule
                 <input id="plan-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required className={inputClass} />
             </div>
 
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex flex-col gap-3">
                 <legend className="mb-1.5 text-sm font-bold">Color</legend>
-                <div className="flex flex-wrap gap-2">
-                    {colors.map((c) => (
-                        <label
-                            key={c.id}
-                            className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${color === c.id ? "border-brand" : "border-slate-200"}`}
-                        >
-                            <input type="radio" name="color" value={c.id} checked={color === c.id} onChange={() => setColor(c.id)} className="sr-only" />
-                            <span className={`size-4 rounded-full ${planColorClasses[c.id].swatch}`} aria-hidden="true" />
-                            {c.label}
-                            {color === c.id && <Check className="size-4 text-brand" aria-hidden="true" />}
-                        </label>
-                    ))}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+                    {/* Native radios (visually hidden) keep arrow keys and screen readers working */}
+                    <div className="grid grid-cols-5 gap-x-2 gap-y-3 sm:gap-x-3">
+                        {colors.map((id) => {
+                            const c = PLAN_COLOR_STYLES[id]
+                            const selected = color === id
+                            return (
+                                <label key={id} className="group flex cursor-pointer flex-col items-center gap-1.5">
+                                    <input
+                                        type="radio"
+                                        name="color"
+                                        value={id}
+                                        checked={selected}
+                                        onChange={() => setColor(id)}
+                                        className="peer sr-only"
+                                    />
+                                    <span
+                                        className={`flex size-11 items-center justify-center rounded-full ring-offset-2 ring-offset-card transition-[transform,box-shadow] duration-150 ease-out group-hover:scale-105 group-active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring ${c.solid} ${c.fg} ${selected ? `ring-[3px] ${c.ring}` : ""}`}
+                                        aria-hidden="true"
+                                    >
+                                        {selected && <Check className="size-5 animate-pop-in" strokeWidth={3} />}
+                                    </span>
+                                    <span className={`text-xs ${selected ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                                        {c.label}
+                                    </span>
+                                </label>
+                            )
+                        })}
+                    </div>
+
+                    {/* Live preview: how the plan's card will look */}
+                    <div
+                        aria-hidden="true"
+                        className={`flex min-w-0 flex-1 flex-col gap-3 rounded-2xl p-4 transition-colors duration-200 sm:max-w-64 ${PLAN_COLOR_STYLES[color].soft}`}
+                    >
+                        <div className="flex items-center gap-2">
+                            <span className={`size-3 shrink-0 rounded-full ${PLAN_COLOR_STYLES[color].solid}`} />
+                            <span className={`truncate font-heading text-sm font-bold ${PLAN_COLOR_STYLES[color].ink}`}>
+                                {name.trim() || "Your plan"}
+                            </span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-card/70">
+                            <div className={`h-full w-2/5 rounded-full ${PLAN_COLOR_STYLES[color].solid}`} />
+                        </div>
+                        <span className={`text-xs font-semibold ${PLAN_COLOR_STYLES[color].ink}`}>Preview</span>
+                    </div>
                 </div>
             </fieldset>
 
@@ -149,7 +180,7 @@ function Toggle({
             />
             <span className="flex flex-col">
                 <span className="text-sm font-semibold">{label}</span>
-                {children && <span className="text-xs text-slate-500">{children}</span>}
+                {children && <span className="text-xs text-muted-foreground">{children}</span>}
             </span>
         </label>
     )

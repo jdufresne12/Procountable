@@ -1,0 +1,45 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "5140a786-e2d0-49c3-857b-9f3fcbe05057",
+  "prevIds": [
+    "d720e62f-2f77-4e26-905a-7b7879c087e8"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "plan_color"
+      ],
+      "writes": [
+        "s|enum|public.plan_color"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"plan_color\"]",
+      "set": {
+        "values": [
+          "violet",
+          "sun",
+          "coral",
+          "berry",
+          "rose",
+          "lime",
+          "mint",
+          "teal",
+          "sky",
+          "ink"
+        ]
+      }
+    }
+  ]
+}

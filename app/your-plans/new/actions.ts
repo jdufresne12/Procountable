@@ -16,6 +16,8 @@ import { planRulesSchema } from "@/lib/plans/rules"
 import { inngest } from "@/lib/inngest/client"
 import { queueSectionGeneration } from "@/lib/inngest/queue"
 import { starterIds } from "@/lib/plans/starters"
+import { getActivePlanColors } from "@/lib/server/plans"
+import { nextPlanColor } from "@/lib/plan-colors"
 
 type SaveResult = { ok: true; outline: Outline } | { ok: false; problems: string[] }
 
@@ -111,6 +113,8 @@ export async function commitDraft(draftId: string, input: unknown): Promise<{ ok
     const startDate = todayIn(timezone)
     const endDate = addDays(startDate, outline.data.weeks * 7 - 1)
     const planId = crypto.randomUUID()
+    // Code picks the colour: the first one the user's active plans aren't already using
+    const color = nextPlanColor(await getActivePlanColors(userId))
 
     const schedule = buildSchedule({
         sections: outline.data.sections.map((s, i) => ({ number: i + 1, week: s.week, minutes: s.minutes })),
@@ -127,6 +131,7 @@ export async function commitDraft(draftId: string, input: unknown): Promise<{ ok
                 id: planId,
                 userId,
                 name: outline.data.name,
+                color,
                 goal: outline.data.goal,
                 startDate,
                 endDate,

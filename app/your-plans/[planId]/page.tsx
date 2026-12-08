@@ -28,7 +28,7 @@ export default async function PlanPage(props: PageProps<"/your-plans/[planId]">)
     const weeks = Array.from(new Set(plan.sections.map((s) => s.week))).sort((a, b) => a - b)
 
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
+        <main className="page flex flex-col gap-7 py-6 sm:py-8 lg:py-10">
             {/* Header */}
             <header className="flex flex-col gap-5">
                 <Breadcrumbs items={[{ label: "Your plans", href: "/your-plans" }, { label: plan.name }]} />

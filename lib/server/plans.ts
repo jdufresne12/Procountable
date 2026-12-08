@@ -129,26 +129,14 @@ export const getPlans = cache(async () => {
     })
 })
 
-/**
- * Users plans formatted for the Navbar.
- * Utilizes the getPlans() DAL to avoid unnecessary calls to the DB (cache)
- * 
- * @returns {NavPlan[]}
- */
-export const getNavPlans = cache(async () => {
-    const plans = await getPlans()
-    return plans.map(({ id, name, color, sections, lifecycle }) => ({
-        id,
-        name,
-        color,
-        lifecycle,
-        sections: sections.map(({ number, title, status }) => ({
-            number,
-            title,
-            status
-        })),
-    }))
-})
+/** Colours of the user's active plans, so a new plan can take one that isn't in use. */
+export async function getActivePlanColors(userId: string) {
+    const rows = await db.query.plans.findMany({
+        where: { userId, lifecycle: "active" },
+        columns: { color: true },
+    })
+    return rows.map((r) => r.color)
+}
 
 // _____ WRITES _____
 
@@ -256,4 +244,3 @@ export type PlanSummary = NonNullable<Awaited<ReturnType<typeof getPlanSummary>>
 export type PlanSection = PlanSummary["sections"][number]
 export type PlanActivity = Awaited<ReturnType<typeof getPlanActivity>>
 export type PlanListItem = Awaited<ReturnType<typeof getPlans>>[number]
-export type NavPlan = Awaited<ReturnType<typeof getNavPlans>>
