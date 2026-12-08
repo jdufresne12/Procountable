@@ -15,12 +15,17 @@ import { buildSchedule } from "@/lib/plans/schedule"
 import { planRulesSchema } from "@/lib/plans/rules"
 import { inngest } from "@/lib/inngest/client"
 import { queueSectionGeneration } from "@/lib/inngest/queue"
+import { starterIds } from "@/lib/plans/starters"
 
 type SaveResult = { ok: true; outline: Outline } | { ok: false; problems: string[] }
 
-export async function startDraft() {
+// Optional starter goal id from the dashboard's example chips; anything else is ignored
+const starterSchema = z.enum(starterIds).optional().catch(undefined)
+
+export async function startDraft(formData?: FormData) {
+    const starter = starterSchema.parse(formData?.get("starter") ?? undefined)
     const id = await createDraft()
-    redirect(`/your-plans/new?draft=${id}`)
+    redirect(`/your-plans/new?draft=${id}${starter ? `&starter=${starter}` : ""}`)
 }
 
 export async function discardDraft(draftId: unknown): Promise<{ ok: true } | { ok: false; error: string }> {

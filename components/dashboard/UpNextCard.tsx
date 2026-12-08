@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Check, Lock, Sparkles } from "lucide-react"
 import { formatDayLabel, formatMinutes } from "@/lib/dates"
 import type { DashboardUpNext } from "@/lib/server/dashboard"
+import RefreshWhilePreparing from "./RefreshWhilePreparing"
 
 const stepTitles: Record<LessonStep, string> = { learn: "Learn", practice: "Practice", check: "Mastery check" }
 
@@ -60,6 +61,9 @@ const UpNextCard = ({ upNext }: { upNext: DashboardUpNext }) => {
                     </li>
                 ))}
             </ol>
+
+            {/* The background job finishes on its own; keep checking until it does (not when it failed) */}
+            {preparing && section.contentStatus !== "failed" && <RefreshWhilePreparing />}
 
             {preparing && (
                 <p className="inline-flex items-center gap-2 self-start rounded-xl bg-brand-deep px-3 py-2 text-sm text-white/90">

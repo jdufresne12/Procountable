@@ -11,9 +11,11 @@ import { commitDraft } from "@/app/your-plans/new/actions"
 import type { PlanRules } from "@/lib/plans/rules"
 import IntakeChat from "./IntakeChat"
 import DraftPanel from "./DraftPanel"
+import { NewPlanHeading } from "./NewPlanHeading"
 
-export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, initialOutline }: {
+export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, initialOutline, initialPrompt }: {
     draftId: string
+    initialPrompt?: string
     initialMessages: IntakeUIMessage[]
     initialIntake: Partial<Intake>
     initialOutline: Outline | null
@@ -78,14 +80,18 @@ export function NewPlanWorkspace({ draftId, initialMessages, initialIntake, init
 
     return (
         <div className={showPanel ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]" : "mx-auto w-full max-w-3xl"}>
-            <IntakeChat
-                id={draftId}
-                initialMessages={initialMessages}
-                initialIntake={initialIntake}
-                onDraftRequest={() => generate()}
-                drafting={isLoading}
-                hasDraft={outline !== null}
-            />
+            <div className="flex min-w-0 flex-col gap-6">
+                <NewPlanHeading />
+                <IntakeChat
+                    id={draftId}
+                    initialMessages={initialMessages}
+                    initialIntake={initialIntake}
+                    initialPrompt={initialPrompt}
+                    onDraftRequest={() => generate()}
+                    drafting={isLoading}
+                    hasDraft={outline !== null}
+                />
+            </div>
             {showPanel && (
                 <div ref={panelRef} className="min-w-0 scroll-mt-20 md:scroll-mt-6">
                     <DraftPanel

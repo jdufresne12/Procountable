@@ -58,7 +58,7 @@ export default async function YourPlansPage(props: PageProps<"/your-plans">) {
                 </nav>
             </header>
 
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className={`grid grid-cols-1 gap-5 lg:${visible.length > 0 && "grid-cols-2"}`}>
                 {visible.map((plan) => (
                     <PlanCard key={plan.id} plan={plan} />
                 ))}

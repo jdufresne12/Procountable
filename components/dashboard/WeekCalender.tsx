@@ -12,7 +12,8 @@ const navButton =
 // Week navigation is plain links (?week=-1 / ?week=1), so this stays a server component
 const weekHref = (offset: number) => (offset === 0 ? "/" : `/?week=${offset}`)
 
-const WeekCalendar = ({ week }: { week: DashboardWeek }) => {
+// preview: sample sessions on the empty dashboard, faded behind a note, with no navigation
+const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?: boolean }) => {
     const { planned, done } = week.minutes
     const percent = planned ? Math.round((done / planned) * 100) : 0
 
@@ -23,19 +24,21 @@ const WeekCalendar = ({ week }: { week: DashboardWeek }) => {
                     <h2 id="week-heading" className="font-heading text-[22px] font-bold">
                         {formatWeekRange(week.monday)}
                     </h2>
-                    <div className="flex gap-1.5">
-                        <Link href={weekHref(week.offset - 1)} aria-label="Previous week" className={navButton} scroll={false}>
-                            <ChevronLeft className="size-4.5" aria-hidden="true" />
-                        </Link>
-                        {week.offset !== 0 && (
-                            <Link href="/" className={navButton} scroll={false}>
-                                This week
+                    {!preview && (
+                        <div className="flex gap-1.5">
+                            <Link href={weekHref(week.offset - 1)} aria-label="Previous week" className={navButton} scroll={false}>
+                                <ChevronLeft className="size-4.5" aria-hidden="true" />
                             </Link>
-                        )}
-                        <Link href={weekHref(week.offset + 1)} aria-label="Next week" className={navButton} scroll={false}>
-                            <ChevronRight className="size-4.5" aria-hidden="true" />
-                        </Link>
-                    </div>
+                            {week.offset !== 0 && (
+                                <Link href="/" className={navButton} scroll={false}>
+                                    This week
+                                </Link>
+                            )}
+                            <Link href={weekHref(week.offset + 1)} aria-label="Next week" className={navButton} scroll={false}>
+                                <ChevronRight className="size-4.5" aria-hidden="true" />
+                            </Link>
+                        </div>
+                    )}
                 </div>
 
                 {planned > 0 && (
@@ -61,47 +64,57 @@ const WeekCalendar = ({ week }: { week: DashboardWeek }) => {
                 </ul>
             )}
 
-            {/* Phones and tablets: one row per day, easy to scroll with a thumb */}
-            <ol className="flex flex-col gap-2 xl:hidden">
-                {week.days.map((day) => (
-                    <li
-                        key={day.date}
-                        aria-current={day.isToday ? "date" : undefined}
-                        className={`flex gap-3 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
-                    >
-                        <div className="flex w-11 shrink-0 flex-col items-center pt-0.5">
-                            <span className="text-xs font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
-                            <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
-                        </div>
-                        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-                            {day.sessions.length === 0 ? (
-                                <span className="text-sm text-slate-400">No sessions</span>
-                            ) : (
-                                day.sessions.map((s) => <SessionChip key={s.key} session={s} />)
-                            )}
-                        </div>
-                    </li>
-                ))}
-            </ol>
-
-            {/* Wide screens: the 7-column week */}
-            <ol className="hidden grid-cols-7 gap-2.5 xl:grid">
-                {week.days.map((day) => (
-                    <li
-                        key={day.date}
-                        aria-current={day.isToday ? "date" : undefined}
-                        className={`flex min-h-42.5 min-w-0 flex-col gap-2 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
-                    >
-                        <div className="flex items-baseline justify-between">
-                            <span className="text-[13px] font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
-                            <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
-                        </div>
-                        {day.sessions.map((s) => (
-                            <SessionChip key={s.key} session={s} />
+            <div className="relative">
+                {preview && (
+                    <p className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[90%] -translate-y-1/2 rounded-2xl bg-slate-950 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">
+                        Your study sessions land here once you commit a plan
+                    </p>
+                )}
+                {/* The sample days are decoration: hidden from screen readers, faded and not clickable */}
+                <div aria-hidden={preview || undefined} className={preview ? "pointer-events-none opacity-45 select-none" : undefined}>
+                    {/* Phones and tablets: one row per day, easy to scroll with a thumb */}
+                    <ol className="flex flex-col gap-2 xl:hidden">
+                        {week.days.map((day) => (
+                            <li
+                                key={day.date}
+                                aria-current={day.isToday ? "date" : undefined}
+                                className={`flex gap-3 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
+                            >
+                                <div className="flex w-11 shrink-0 flex-col items-center pt-0.5">
+                                    <span className="text-xs font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
+                                    <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
+                                </div>
+                                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+                                    {day.sessions.length === 0 ? (
+                                        <span className="text-sm text-slate-400">No sessions</span>
+                                    ) : (
+                                        day.sessions.map((s) => <SessionChip key={s.key} session={s} />)
+                                    )}
+                                </div>
+                            </li>
                         ))}
-                    </li>
-                ))}
-            </ol>
+                    </ol>
+
+                    {/* Wide screens: the 7-column week */}
+                    <ol className="hidden grid-cols-7 gap-2.5 xl:grid">
+                        {week.days.map((day) => (
+                            <li
+                                key={day.date}
+                                aria-current={day.isToday ? "date" : undefined}
+                                className={`flex min-h-42.5 min-w-0 flex-col gap-2 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
+                            >
+                                <div className="flex items-baseline justify-between">
+                                    <span className="text-[13px] font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
+                                    <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
+                                </div>
+                                {day.sessions.map((s) => (
+                                    <SessionChip key={s.key} session={s} />
+                                ))}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </div>
         </section>
     )
 }
