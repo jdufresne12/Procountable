@@ -27,6 +27,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -41,6 +42,15 @@
   --color-ring: var(--ring);
   --color-code: var(--code);
   --color-code-foreground: var(--code-foreground);
+  /* "Punchy" signature: ink outlines and hard offset shadows */
+  --color-edge: var(--edge);
+  --color-highlight: var(--highlight);
+  /* Ink text for bright fills (sun, mint, lime, ...). The same in both themes: bright stays bright */
+  --color-on-bright: var(--on-bright);
+  /* Fixed swatches for the Appearance previews (the same in both themes) */
+  --color-preview-light: #f4f2fb;
+  --color-preview-dark: #0f0d1c;
+  --color-preview-dark-card: #181530;
 
   /* ── Brand: bg-brand, text-brand-ink, bg-sun, ... ─────── */
   --color-brand: var(--brand);
@@ -129,6 +139,9 @@
   --shadow-card: 0 1px 2px rgb(var(--shadow-rgb) / 0.04), 0 12px 32px -20px rgb(var(--shadow-rgb) / 0.18);
   --shadow-pop: 0 1px 2px rgb(var(--shadow-rgb) / 0.06), 0 18px 40px -18px rgb(var(--brand-rgb) / 0.45);
   --shadow-inset-line: inset 0 0 0 1px var(--border);
+  --shadow-hard-sm: 3px 3px 0 0 var(--edge-shadow);
+  --shadow-hard: 5px 5px 0 0 var(--edge-shadow);
+  --shadow-hard-lg: 7px 7px 0 0 var(--edge-shadow);
 
   /* ── Motion ──────────────────────────────────────────── */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
@@ -141,8 +154,17 @@
   --animate-rise-in: rise-in 260ms var(--ease-out-quint) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
 
+  --animate-fade-in: fade-in 200ms ease-out both;
+  /* Celebration burst: each piece flies out to its own --x/--y and spins to --r (rare moment, so it can be playful) */
+  --animate-confetti: confetti 1100ms var(--ease-out-quint) both;
+  --animate-wiggle: wiggle 1.4s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  /* Never from scale(0): start close to full size, with opacity doing most of the work */
   @keyframes pop-in {
-    from { opacity: 0; transform: scale(0.6); }
+    from { opacity: 0; transform: scale(0.85); }
     to { opacity: 1; transform: scale(1); }
   }
   @keyframes shake {
@@ -155,6 +177,16 @@
   @keyframes rise-in {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  /* A pencil "writing": small rotation, constant, only on the Preparing screen */
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-8deg) translateX(-1px); }
+    50% { transform: rotate(8deg) translateX(1px); }
+  }
+  @keyframes confetti {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(0deg); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1) rotate(var(--r)); }
   }
   @keyframes shimmer {
     from { background-position: 200% 0; }
@@ -194,6 +226,7 @@
   --popover-foreground: var(--foreground);
   --primary: var(--brand);
   --primary-foreground: #ffffff;
+  --primary-hover: #4a2fe1;
   --secondary: #ffffff;
   --secondary-foreground: var(--foreground);
   --muted: #f7f6fc;
@@ -208,7 +241,12 @@
   --ring: var(--brand);
   --code: #16132b;
   --code-foreground: #ece8ff;
+  --on-bright: #16132b;
+  --edge: #16132b;
+  --edge-shadow: #16132b;
+  --highlight: var(--sun);
   --radius: 1.5rem;
+  color-scheme: light;
 
   /* Plan colours (contrast checked: every ink/soft and fg/solid pair passes AA) */
   --plan-violet: var(--brand);
@@ -222,31 +260,31 @@
   --plan-rose: #ff4d8d;
   --plan-rose-soft: #ffe1ec;
   --plan-rose-ink: #a3134b;
-  --plan-rose-fg: var(--foreground);
+  --plan-rose-fg: var(--on-bright);
   --plan-coral: var(--coral);
   --plan-coral-soft: var(--coral-soft);
   --plan-coral-ink: var(--coral-ink);
-  --plan-coral-fg: var(--foreground);
+  --plan-coral-fg: var(--on-bright);
   --plan-sun: var(--sun);
   --plan-sun-soft: var(--sun-soft);
   --plan-sun-ink: var(--sun-ink);
-  --plan-sun-fg: var(--foreground);
+  --plan-sun-fg: var(--on-bright);
   --plan-lime: #9bdb2f;
   --plan-lime-soft: #edfbd0;
   --plan-lime-ink: #3b5a0c;
-  --plan-lime-fg: var(--foreground);
+  --plan-lime-fg: var(--on-bright);
   --plan-mint: var(--mint);
   --plan-mint-soft: var(--mint-soft);
   --plan-mint-ink: var(--mint-ink);
-  --plan-mint-fg: var(--foreground);
+  --plan-mint-fg: var(--on-bright);
   --plan-teal: #14b8a6;
   --plan-teal-soft: #ccf4ee;
   --plan-teal-ink: #0b6158;
-  --plan-teal-fg: var(--foreground);
+  --plan-teal-fg: var(--on-bright);
   --plan-sky: #2b8cff;
   --plan-sky-soft: #ddebff;
   --plan-sky-ink: #0b4ba0;
-  --plan-sky-fg: var(--foreground);
+  --plan-sky-fg: var(--on-bright);
   --plan-ink: #2a2740;
   --plan-ink-soft: #e7e5ef;
   --plan-ink-ink: #2a2740;
@@ -265,6 +303,78 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+}
+
+/*
+ * Dark mode: html.dark (set from the "theme" cookie in app/layout.tsx).
+ * Deep violet-black, not grey. Plan tints are each colour mixed 20% into the card; their text
+ * colour is the solid mixed with white. Every text pair below was contrast-checked (AA or better).
+ */
+.dark {
+  color-scheme: dark;
+  --shadow-rgb: 0 0 0;
+  --brand-rgb: 108 82 255;
+
+  --brand: #6c52ff;
+  --primary-hover: #5a40f0;
+  --brand-ink: #c3b6ff;
+  --brand-soft: #292159;
+  --brand-deep: #1c1640;
+  --sun-soft: #3d3432;
+  --sun-ink: #ffe48a;
+  --coral-soft: #422734;
+  --coral-ink: #ffb391;
+  --mint-soft: #1c363d;
+  --mint-ink: #86e6b4;
+
+  --background: #0f0d1c;
+  --foreground: #f1effa;
+  --card: #181530;
+  --popover: #1f1b3a;
+  --secondary: #1f1b3a;
+  --muted: #1f1b3a;
+  --muted-foreground: #aaa5c8;
+  --subtle-foreground: #8f8aae;
+  --destructive: #ff8a65;
+  --border: #2a2547;
+  --border-strong: #3a3460;
+  --input: #3a3460;
+  --code: #0a0816;
+  --code-foreground: #e4defc;
+  --edge: #4a4373;
+  --edge-shadow: #000000;
+  --highlight: color-mix(in oklab, var(--sun) 45%, transparent);
+
+  --plan-violet-soft: #292159;
+  --plan-violet-ink: #c1b6ff;
+  --plan-berry-soft: #3a1851;
+  --plan-berry-ink: #e5a4ed;
+  --plan-rose-soft: #462043;
+  --plan-rose-ink: #ffb4cf;
+  --plan-coral-soft: #462934;
+  --plan-coral-ink: #ffc7b1;
+  --plan-sun-soft: #463b32;
+  --plan-sun-ink: #ffedad;
+  --plan-lime-soft: #323d30;
+  --plan-lime-ink: #d5f0a8;
+  --plan-mint-soft: #1d393f;
+  --plan-mint-ink: #a8e9c7;
+  --plan-teal-soft: #173648;
+  --plan-teal-ink: #9ce1da;
+  --plan-sky-soft: #1c2d59;
+  --plan-sky-ink: #a6cfff;
+  --plan-ink: #8f8aae;
+  --plan-ink-soft: #302c49;
+  --plan-ink-ink: #d0cedd;
+  --plan-ink-fg: #0f0d1c;
+}
+
+/* Yellow highlighter swipe behind a word in a big heading */
+@utility highlight {
+  background-image: linear-gradient(transparent 58%, var(--highlight) 58%, var(--highlight) 92%, transparent 92%);
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
+  box-decoration-break: clone;
 }
 
 @layer base {
@@ -324,12 +434,17 @@ html:has(dialog[open]:modal) {
   }
 }
 
-/* Motion is a bonus, never a requirement: rest everything for people who ask */
+/*
+ * Reduced motion means gentler, not nothing: movement goes, fades stay.
+ * Entrances become a short fade; the wrong-answer shake and loops stop; transitions are instant.
+ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .animate-pop-in, .animate-rise-in { animation: var(--animate-fade-in) !important; }
+  .animate-shake, .animate-shimmer { animation: none !important; }
+  .animate-confetti { display: none; }
+  .animate-wiggle { animation: none !important; }
 }

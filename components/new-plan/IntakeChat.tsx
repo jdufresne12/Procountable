@@ -3,10 +3,12 @@
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp } from "lucide-react"
+import { ArrowUp, Check, Sparkles } from "lucide-react"
+import { cn } from "cn"
 import type { IntakeUIMessage } from "@/lib/ai/intake-tools"
 import { missingIntakeFields, type Intake } from "@/lib/ai/intake"
-import { darkButton, focusRing } from "../plans/bits"
+import { focusRing } from "../plans/bits"
+import { buttonVariants, punch } from "@/components/ui/button"
 import { ChatMarkdown } from "./ChatMarkdown"
 
 const chipsFor: Partial<Record<keyof Intake, string[]>> = {
@@ -89,8 +91,8 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                     <div
                         key={m.id}
                         className={m.role === "user"
-                            ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 whitespace-pre-wrap wrap-break-word text-white"
-                            : "flex max-w-[92%] flex-col gap-1 self-start rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 wrap-break-word"}
+                            ? "max-w-[85%] animate-rise-in self-end rounded-2xl rounded-br-md bg-primary px-4 py-2.5 whitespace-pre-wrap wrap-break-word text-primary-foreground"
+                            : "flex max-w-[92%] flex-col items-start gap-1.5 self-start rounded-2xl rounded-bl-md border-2 border-border bg-card px-4 py-3 wrap-break-word"}
                     >
                         {m.parts.map((part, i) => {
                             switch (part.type) {
@@ -99,10 +101,16 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                                     return m.role === "user" ? <span key={i}>{part.text}</span> : <ChatMarkdown key={i} text={part.text} />
                                 case "tool-updateIntake":
                                     if (part.state === "output-available")
-                                        return <span key={i} className="text-xs text-slate-500">Saved: {Object.keys(part.input).join(", ")}</span>
+                                        // A small receipt, so you can see the AI actually noted what you said
+                                        return (
+                                            <span key={i} className="inline-flex animate-pop-in items-center gap-1 rounded-full border-2 border-edge bg-mint px-2 py-0.5 text-xs font-bold text-on-bright">
+                                                <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                                                Saved: {Object.keys(part.input).join(", ")}
+                                            </span>
+                                        )
                                     if (part.state === "output-error")
                                         return <span key={i} className="text-xs text-coral-ink">Couldn&apos;t save: {part.errorText}</span>
-                                    return <span key={i} className="text-xs text-slate-500">Saving…</span>
+                                    return <span key={i} className="text-xs text-muted-foreground">Saving…</span>
                                 default:
                                     return null
                             }
@@ -113,7 +121,7 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                 {chips && (
                     <div className="flex flex-wrap gap-2">
                         {chips.map((c) => (
-                            <button key={c} type="button" onClick={() => send(c)} className={`min-h-10 rounded-full border-2 border-brand-soft bg-white px-4 py-1.5 text-sm font-semibold text-brand-ink hover:bg-brand-soft ${focusRing}`}>
+                            <button key={c} type="button" onClick={() => send(c)} className={cn(punch, "min-h-11 animate-rise-in cursor-pointer rounded-full bg-card px-4 py-1.5 text-sm font-semibold hover:bg-brand-soft", focusRing)}>
                                 {c}
                             </button>
                         ))}
@@ -121,7 +129,8 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                 )}
 
                 {missing.length === 0 && !hasDraft && (
-                    <button type="button" onClick={onDraftRequest} disabled={drafting || status !== "ready"} className={`${darkButton} w-full sm:w-auto sm:self-start`}>
+                    <button type="button" onClick={onDraftRequest} disabled={drafting || status !== "ready"} className={cn(buttonVariants({ variant: "sun", size: "lg" }), "w-full animate-pop-in sm:w-auto sm:self-start")}>
+                        <Sparkles className="size-5" aria-hidden="true" />
                         {drafting ? "Drafting…" : "Draft my plan"}
                     </button>
                 )}
@@ -129,10 +138,11 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                 {/* Stays above the keyboard while you scroll back through the conversation on a phone */}
                 <form
                     onSubmit={(e) => { e.preventDefault(); send(input) }}
-                    className="sticky bottom-0 -mx-1 bg-background px-1 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                    // Phones: sits just above the fixed bottom tab bar (4rem + home indicator). Wider: the page bottom.
+                    className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-1 bg-background px-1 pt-1 pb-3 md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
                 >
                     {/* One box: the border and focus ring live on the wrapper, the textarea and button sit inside it */}
-                    <div className="flex items-end gap-2 rounded-xl border-2 border-brand bg-white py-1.5 pr-1.5 pl-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand">
+                    <div className="flex items-end gap-2 rounded-2xl border-2 border-edge bg-card py-1.5 pr-1.5 pl-3 transition-shadow duration-150 focus-within:shadow-hard-sm">
                         <label htmlFor="intake-input" className="sr-only">Your reply</label>
                         <textarea
                             ref={inputRef}
@@ -157,7 +167,7 @@ export default function IntakeChat({ id, initialMessages, initialIntake, initial
                             type="submit"
                             aria-label="Send"
                             disabled={!input.trim() || status !== "ready"}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-ink disabled:bg-slate-200 disabled:text-slate-500"
+                            className={buttonVariants({ size: "icon-sm" })}
                         >
                             <ArrowUp className="size-5" aria-hidden="true" />
                         </button>

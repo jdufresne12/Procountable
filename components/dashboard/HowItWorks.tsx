@@ -1,3 +1,6 @@
+import { cn } from "cn"
+import { cardBase } from "@/components/ui/card"
+import { eyebrow } from "@/components/plans/bits"
 import { GraduationCap, ListChecks, MessageSquare, type LucideIcon } from "lucide-react"
 
 const steps: { icon: LucideIcon; title: string; body: string }[] = [
@@ -18,24 +21,28 @@ const steps: { icon: LucideIcon; title: string; body: string }[] = [
     },
 ]
 
+const stepTones = ["bg-sun text-on-bright", "bg-coral-soft text-coral-ink", "bg-mint text-on-bright"]
+
 // Shown on the empty dashboard: what happens after "Create a plan"
 const HowItWorks = () => (
     <section aria-labelledby="how-heading" className="flex flex-col gap-3">
-        <h2 id="how-heading" className="text-[13px] font-bold tracking-[0.08em] text-slate-500 uppercase">
+        <h2 id="how-heading" className={eyebrow}>
             How it works
         </h2>
         <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {steps.map((s, i) => (
-                <li key={s.title} className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5">
-                    <div className="flex items-center gap-3">
-                        <span className="flex size-10 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
+                <li key={s.title} className={cn(cardBase, "flex flex-col gap-4 p-5")}>
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="font-heading text-5xl leading-none font-bold tracking-tighter text-brand-ink tabular-nums">
+                            {i + 1}
+                        </span>
+                        <span className={cn("flex size-11 items-center justify-center rounded-2xl border-2 border-edge", stepTones[i])}>
                             <s.icon className="size-5" aria-hidden="true" />
                         </span>
-                        <span className="text-[13px] font-bold text-slate-400">Step {i + 1}</span>
                     </div>
                     <div className="flex flex-col gap-1">
                         <h3 className="font-heading text-lg font-bold">{s.title}</h3>
-                        <p className="text-sm text-slate-600">{s.body}</p>
+                        <p className="text-sm text-muted-foreground">{s.body}</p>
                     </div>
                 </li>
             ))}

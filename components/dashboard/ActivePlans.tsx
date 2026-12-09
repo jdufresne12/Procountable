@@ -1,48 +1,63 @@
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
+import { cn } from "cn"
 import { formatDayLabel } from "@/lib/dates"
-import { planColorClasses } from "@/lib/plan-colors"
+import { PLAN_COLOR_STYLES } from "@/lib/plan-colors"
 import type { DashboardPlan } from "@/lib/server/dashboard"
+import { cardBase, cardInteractive, liftGroup } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
+import { buttonVariants } from "@/components/ui/button"
 
+// Each plan is a clickable Punchy card with a header in its own colour and a big percentage.
 const ActivePlans = ({ plans }: { plans: DashboardPlan[] }) => {
     if (plans.length === 0) return null
 
     return (
-        <section aria-labelledby="active-plans-heading" className="flex flex-col gap-3.5">
-            <div className="flex items-center justify-between gap-3">
-                <h2 id="active-plans-heading" className="font-heading text-[22px] font-bold">
-                    Active plans
+        <section aria-labelledby="active-plans-heading" className="flex flex-col gap-4">
+            <div className="flex items-end justify-between gap-3">
+                <h2 id="active-plans-heading" className="font-heading text-2xl font-bold tracking-tight">
+                    Your plans
                 </h2>
-                <Link href="/your-plans" className="text-sm font-semibold text-brand-ink hover:underline">
-                    See all plans
+                <Link href="/your-plans" className={cn(buttonVariants({ variant: "link" }), "text-sm")}>
+                    See all
                 </Link>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {plans.map((plan) => {
-                    const colors = planColorClasses[plan.color]
+                    const c = PLAN_COLOR_STYLES[plan.color]
                     return (
+                        // The still wrapper takes the hover, so the card can lift without flickering
+                        <div key={plan.id} className={cn(liftGroup, "flex")}>
                         <Link
-                            key={plan.id}
                             href={plan.href}
-                            className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-4.5 transition-shadow hover:shadow-md"
+                            className={cn(
+                                cardBase,
+                                cardInteractive,
+                                "flex flex-1 flex-col overflow-hidden outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                            )}
                         >
-                            <div className="flex items-center justify-between gap-3">
-                                <span className="inline-flex min-w-0 items-center gap-2 text-[15px] font-bold">
-                                    <span className={`size-3 shrink-0 rounded ${colors.swatch}`} aria-hidden="true" />
-                                    <span className="truncate">{plan.name}</span>
+                            <div className={cn("flex items-center justify-between gap-3 border-b-2 border-edge px-5 py-3.5", c.solid, c.fg)}>
+                                <h3 className="truncate font-heading text-lg font-bold">{plan.name}</h3>
+                                <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+                            </div>
+                            <div className="flex flex-1 flex-col gap-4 p-5">
+                                <span className={cn("font-heading text-5xl leading-none font-bold tracking-tighter tabular-nums", c.ink)}>
+                                    {plan.percent}%
                                 </span>
-                                <span className="text-[15px] font-bold">{plan.percent}%</span>
-                            </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-                                <div className={`h-full rounded-full ${colors.bar}`} style={{ width: `${plan.percent}%` }} />
-                            </div>
-                            <div className="flex items-center justify-between gap-3 text-[13px] text-slate-500">
-                                <span className="truncate">
+                                <Progress value={plan.percent} label={`${plan.name} progress`} fillClassName={c.solid} />
+                                <p className="text-sm text-muted-foreground">
                                     {plan.current ? `Section ${plan.current.number} of ${plan.total}` : `${plan.total} sections`}
-                                </span>
-                                {plan.nextDate && <span className="shrink-0">Next: {formatDayLabel(plan.nextDate)}</span>}
+                                    {plan.nextDate && (
+                                        <>
+                                            {" · "}
+                                            <span className="font-semibold text-foreground">Next {formatDayLabel(plan.nextDate)}</span>
+                                        </>
+                                    )}
+                                </p>
                             </div>
                         </Link>
+                        </div>
                     )
                 })}
             </div>

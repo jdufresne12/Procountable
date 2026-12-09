@@ -3,7 +3,9 @@ import { notFound } from "next/navigation"
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react"
 import { lessonHref } from "@/lib/helpers"
 import { formatMinutes } from "@/lib/dates"
-import { Breadcrumbs, PlanSwatch, card, focusRing, primaryButton } from "@/components/plans/bits"
+import { cn } from "cn"
+import { Breadcrumbs, card, eyebrow, focusRing, pageTitle, primaryButton } from "@/components/plans/bits"
+import { PLAN_COLOR_STYLES } from "@/lib/plan-colors"
 import LessonFlow from "@/components/lesson/LessonFlow"
 import { getPlanSummary } from "@/lib/server/plans"
 import { getSection } from "@/lib/server/sections"
@@ -21,6 +23,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
     const prev = plan.sections.find((s) => s.number === section.number - 1)
     const next = plan.sections.find((s) => s.number === section.number + 1)
     const current = plan.sections.find((s) => s.status === "current")
+    const c = PLAN_COLOR_STYLES[plan.color]
 
     return (
         <main className="page flex flex-col gap-6 py-6 sm:py-8 lg:py-10">
@@ -34,36 +37,39 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                 />
 
                 <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="flex flex-col gap-1.5">
-                        <span className="inline-flex items-center gap-2 text-[13px] font-bold tracking-[0.08em] text-slate-500 uppercase">
-                            <PlanSwatch color={plan.color} className="size-2.5" />
-                            Section {section.number} of {plan.sections.length} · about {formatMinutes(section.minutes)}
+                    <div className="flex min-w-0 flex-col gap-3">
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                            <span className={cn("inline-flex h-7 items-center rounded-full border-2 border-edge px-2.5 text-xs font-bold", c.solid, c.fg)}>
+                                Section {section.number} of {plan.sections.length}
+                            </span>
+                            <span className={eyebrow}>About {formatMinutes(section.minutes)}</span>
                         </span>
-                        <h1 className="font-heading text-2xl font-bold tracking-tight wrap-break-word sm:text-4xl">{section.title}</h1>
+                        <h1 className={pageTitle}>{section.title}</h1>
                     </div>
 
                     {/* Every section in the plan; reachable ones are links */}
                     <ol className="flex max-w-full flex-wrap gap-1" aria-label="Sections in this plan">
                         {plan.sections.map((s) => {
+                            // This section: the plan's colour. Done: mint. Ahead: outlined or dashed.
                             const tone =
                                 s.number === section.number
-                                    ? "bg-brand"
+                                    ? cn("border-edge", c.solid)
                                     : s.status === "done"
-                                        ? "bg-sun"
-                                        : s.status === "current"
-                                            ? "bg-brand/40"
-                                            : "bg-slate-200"
+                                      ? "border-edge bg-mint"
+                                      : s.status === "current"
+                                        ? "border-edge bg-card"
+                                        : "border-dashed border-border-strong"
                             const label = `Section ${s.number}: ${s.title}${s.status === "locked" ? " (locked)" : ""}`
                             return (
                                 <li key={s.number}>
                                     {s.status === "locked" ? (
-                                        <span className={`block h-2.5 w-5 rounded-full sm:w-7 ${tone}`} title={label} />
+                                        <span className={cn("block h-3.5 w-6 rounded-full border-2 sm:w-8", tone)} title={label} />
                                     ) : (
                                         <Link
                                             href={lessonHref(plan.id, s.number)}
                                             aria-label={label}
                                             aria-current={s.number === section.number ? "page" : undefined}
-                                            className={`block h-2.5 w-5 rounded-full sm:w-7 ${tone} ${focusRing}`}
+                                            className={cn("block h-3.5 w-6 rounded-full border-2 transition-transform duration-150 ease-out hover:-translate-y-0.5 sm:w-8", tone, focusRing)}
                                         />
                                     )}
                                 </li>
@@ -74,26 +80,26 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
             </header>
 
             {section.status === "locked" || !content ? (
-                <section className={`${card} flex flex-col items-start gap-4 p-5 sm:p-8`}>
-                    <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+                <section className={cn(card, "flex flex-col items-start gap-4 border-dashed border-border-strong p-5 sm:p-8")}>
+                    <span className="flex size-14 items-center justify-center rounded-2xl border-2 border-edge bg-muted text-muted-foreground">
                         <Lock className="size-5" aria-hidden="true" />
                     </span>
                     <div className="flex flex-col gap-1.5">
                         <h2 className="font-heading text-2xl font-bold">This section is locked</h2>
-                        <p className="max-w-xl text-[15px] text-slate-600">
+                        <p className="max-w-xl text-[15px] text-muted-foreground">
                             Finish section {section.number - 1}
                             {prev ? `: ${prev.title}` : ""}
                             {plan.rules.masteryCheck ? " and pass its mastery check" : ""} to unlock it. Here&apos;s what it
                             will cover:
                         </p>
                     </div>
-                    <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px] text-slate-700">
+                    <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px] marker:text-subtle-foreground">
                         {section.objectives.map((o) => (
                             <li key={o}>{o}</li>
                         ))}
                     </ul>
                     {current && (
-                        <Link href={lessonHref(plan.id, current.number)} className={primaryButton}>
+                        <Link href={lessonHref(plan.id, current.number)} className={cn(primaryButton, "h-auto min-h-11 py-2.5 whitespace-normal")}>
                             Go to section {current.number}: {current.title}
                             <ArrowRight className="size-4" aria-hidden="true" />
                         </Link>
@@ -117,12 +123,12 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
 
             <nav aria-label="Section navigation" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between">
                 {prev && prev.status !== "locked" ? (
-                    <Link href={lessonHref(plan.id, prev.number)} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
+                    <Link href={lessonHref(plan.id, prev.number)} className={navLink}>
                         <ArrowLeft className="size-4" aria-hidden="true" />
                         {prev.number}. {prev.title}
                     </Link>
                 ) : prev ? (
-                    <span className="inline-flex items-center gap-2 text-sm text-slate-500">
+                    <span className={navLocked}>
                         <Lock className="size-4" aria-hidden="true" />
                         {prev.number}. {prev.title}
                     </span>
@@ -131,12 +137,12 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
                 )}
                 {next &&
                     (next.status === "locked" ? (
-                        <span className="inline-flex items-center gap-2 text-sm text-slate-500">
+                        <span className={navLocked}>
                             <Lock className="size-4" aria-hidden="true" />
                             {next.number}. {next.title}
                         </span>
                     ) : (
-                        <Link href={lessonHref(plan.id, next.number)} className="inline-flex items-center gap-2 self-end text-right text-sm font-semibold text-brand-ink hover:underline sm:self-auto">
+                        <Link href={lessonHref(plan.id, next.number)} className={cn(navLink, "justify-end self-end text-right sm:self-auto")}>
                             {next.number}. {next.title}
                             <ArrowRight className="size-4" aria-hidden="true" />
                         </Link>
@@ -145,3 +151,7 @@ export default async function SectionPage(props: PageProps<"/your-plans/[planId]
         </main>
     )
 }
+
+const navLink =
+    "inline-flex min-h-11 max-w-full items-center gap-2 rounded-2xl border-2 border-edge bg-card px-4 py-2 text-sm font-semibold transition-transform duration-150 ease-out hover:-translate-y-0.5 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+const navLocked = "inline-flex min-h-11 max-w-full items-center gap-2 rounded-2xl border-2 border-dashed border-border-strong px-4 py-2 text-sm text-muted-foreground"

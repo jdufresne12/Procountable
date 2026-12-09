@@ -2,9 +2,11 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, BookOpen, Check, ExternalLink, FileText, Lock, PlayCircle, Target } from "lucide-react"
+import { ArrowRight, BookOpen, Check, ExternalLink, FileText, Lock, PartyPopper, PlayCircle, Target } from "lucide-react"
+import { cn } from "cn"
 import type { SectionContent } from "@/lib/server/sections"
-import { card, focusRing, primaryButton, secondaryButton } from "@/components/plans/bits"
+import { card, eyebrow, focusRing, primaryButton, secondaryButton } from "@/components/plans/bits"
+import { inputClass } from "@/components/ui/input"
 import { finishCheck, finishLearn, finishPractice, retryQuiz, skipSection } from "@/app/your-plans/[planId]/section/actions"
 import { useAction } from "./useAction"
 import LessonContent from "./LessonContent"
@@ -29,6 +31,7 @@ const allSteps: { id: LessonStep; label: string }[] = [
 const stepOrder: Record<LessonStep, number> = { learn: 0, practice: 1, check: 2 }
 
 const resourceIcons = { video: PlayCircle, article: FileText, docs: BookOpen, practice: Target }
+const resourceTones = { video: "bg-coral-soft text-coral-ink", article: "bg-brand-soft text-brand-ink", docs: "bg-sun-soft text-sun-ink", practice: "bg-mint-soft text-mint-ink" }
 
 const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) => {
     const isDone = section.status === "done"
@@ -66,7 +69,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
     return (
         <div className="flex flex-col gap-5">
             {/* Step tabs */}
-            <div role="tablist" aria-label="Section steps" className={`grid gap-1.5 sm:gap-2.5 ${steps.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            <div role="tablist" aria-label="Section steps" className={cn("grid gap-2 sm:gap-3", steps.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
                 {steps.map((s, i) => {
                     const state = stepState(s.id)
                     const locked = isStepLocked(s.id)
@@ -90,24 +93,31 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             aria-selected={s.id === step}
                             disabled={locked}
                             onClick={() => setStep(s.id)}
-                            className={`flex min-h-12 min-w-0 items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-left transition-colors sm:min-h-16 sm:gap-3 sm:px-4 sm:py-3 disabled:cursor-not-allowed ${focusRing} ${s.id === step
-                                ? "border-brand bg-brand text-white"
-                                : locked
-                                    ? "border-dashed border-slate-300 text-slate-500"
-                                    : "border-slate-200 bg-white text-slate-900 hover:border-brand/40"
-                                }`}
+                            className={cn(
+                                // Phones: icon above a short label, centred, so three tabs fit. Wider: icon beside label and subtitle.
+                                "flex min-h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1.5 py-2 text-center sm:flex-row sm:justify-start sm:gap-3 sm:px-4 sm:py-3 sm:text-left disabled:cursor-not-allowed",
+                                "transition-[translate,scale,box-shadow,background-color] duration-150 ease-out",
+                                focusRing,
+                                s.id === step
+                                    ? "border-edge bg-primary text-primary-foreground shadow-hard-sm"
+                                    : locked
+                                      ? "border-dashed border-border-strong text-muted-foreground"
+                                      : "border-edge bg-card text-foreground hover:-translate-y-px hover:bg-muted active:translate-y-px"
+                            )}
                         >
                             <span
-                                className={`flex size-7 shrink-0 items-center justify-center rounded-full font-heading text-sm font-bold sm:size-8 ${s.id === step
-                                    ? "bg-white text-slate-950"
-                                    : state === "done"
-                                        ? "bg-sun text-slate-950"
-                                        : "bg-slate-100 text-slate-600"
-                                    }`}
+                                className={cn(
+                                    "flex size-7 shrink-0 items-center justify-center rounded-full border-2 font-heading text-sm font-bold sm:size-8",
+                                    s.id === step
+                                        ? "border-edge bg-card text-foreground"
+                                        : state === "done"
+                                          ? "border-edge bg-mint text-on-bright"
+                                          : "border-border-strong text-muted-foreground"
+                                )}
                             >
                                 {locked ? <Lock className="size-3.5" aria-hidden="true" /> : state === "done" ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : i + 1}
                             </span>
-                            <span className="flex min-w-0 flex-col">
+                            <span className="flex max-w-full min-w-0 flex-col">
                                 {/* Phones: a short label and no subtitle, so three tabs fit side by side */}
                                 <span className="truncate text-sm font-bold sm:text-[15px]">
                                     {s.id === "check" ? (
@@ -119,21 +129,21 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                         s.label
                                     )}
                                 </span>
-                                <span className={`hidden truncate text-xs sm:block ${s.id === step ? "text-white/85" : "text-slate-500"}`}>{sub}</span>
+                                <span className={cn("hidden truncate text-xs sm:block", s.id === step ? "opacity-85" : "text-muted-foreground")}>{sub}</span>
                             </span>
                         </button>
                     )
                 })}
             </div>
 
-            <div className={`grid grid-cols-1 items-start gap-6 ${step === "learn" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+            <div className={cn("grid grid-cols-1 items-start gap-6", step === "learn" && "lg:grid-cols-[minmax(0,1fr)_360px]")}>
                 {/* Main panel */}
-                <div role="tabpanel" className={`min-w-0 p-4 sm:p-9 ${step === "check" ? "rounded-3xl border-2 border-brand bg-white" : card}`}>
+                <div role="tabpanel" className={cn(card, "min-w-0 p-4 sm:p-9", step !== "learn" && "shadow-hard")}>
                     {step === "learn" && (
                         <div className="flex flex-col gap-8">
                             <LessonContent section={section} />
                             <div className="flex justify-end">
-                                <button type="button" disabled={pending} onClick={finishLearnStep} className={`${primaryButton} w-full sm:w-auto`}>
+                                <button type="button" disabled={pending} onClick={finishLearnStep} className={cn(primaryButton, "h-13 w-full px-6 text-base sm:w-auto")}>
                                     {pending ? "Saving…" : "Go to practice"}
                                     <ArrowRight className="size-4" aria-hidden="true" />
                                 </button>
@@ -153,19 +163,22 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                 onRetry={() => run(() => retryQuiz(section.id))}
                             />
                         ) : (
-                            <p className="text-[15px] text-slate-600">This section has no practice questions.</p>
+                            <p className="text-[15px] text-muted-foreground">This section has no practice questions.</p>
                         ))}
 
                     {step === "check" && (
                         <div className="flex flex-col gap-5">
                             <div className="flex flex-col gap-1.5">
-                                <span className="text-[13px] font-bold tracking-[0.08em] text-brand-ink uppercase">Mastery check</span>
+                                <span className={cn(eyebrow, "text-brand-ink")}>Mastery check</span>
                                 <h2 className="font-heading text-2xl font-bold wrap-break-word sm:text-3xl">{section.title}</h2>
-                                <p className="text-[15px] text-slate-600">A short interview on each of these goals. Pass it to unlock the next section.</p>
+                                <p className="text-[15px] text-muted-foreground">A short interview on each of these goals. Pass it to unlock the next section.</p>
                             </div>
                             <ul className="grid gap-2.5 sm:grid-cols-2">
-                                {section.objectives.map((o) => (
-                                    <li key={o} className="rounded-2xl bg-slate-50 p-3.5 text-sm font-semibold">
+                                {section.objectives.map((o, i) => (
+                                    <li key={o} className="flex items-start gap-3 rounded-2xl bg-muted p-3.5 text-sm font-semibold">
+                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-card text-xs tabular-nums">
+                                            {i + 1}
+                                        </span>
                                         {o}
                                     </li>
                                 ))}
@@ -174,8 +187,11 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             {isDone ? (
                                 <>
                                     {section.mastery && <MasteryResults mastery={section.mastery} />}
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <p className="rounded-2xl bg-mint-soft p-4 text-[15px] font-semibold text-mint-ink">You completed this section.</p>
+                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-mint p-4 text-on-bright">
+                                        <p className="inline-flex items-center gap-2.5 text-[15px] font-bold">
+                                            <PartyPopper className="size-5 shrink-0" aria-hidden="true" />
+                                            You completed this section.
+                                        </p>
                                         <Link href={planHref} className={secondaryButton}>
                                             Back to plan
                                         </Link>
@@ -204,7 +220,7 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                 {step === "learn" && (
                     <aside className="flex flex-col gap-5">
                         {section.resources.length > 0 ? (
-                            <section aria-labelledby="resources-heading" className={`${card} flex flex-col gap-3 p-5`}>
+                            <section aria-labelledby="resources-heading" className={cn(card, "flex flex-col gap-3 p-5")}>
                                 <h2 id="resources-heading" className="font-heading text-lg font-bold">
                                     Resources
                                 </h2>
@@ -217,14 +233,19 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                                     href={r.url}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className={`flex items-center gap-3 rounded-2xl bg-slate-50 p-3 transition-colors hover:bg-slate-100 ${focusRing}`}
+                                                    className={cn(
+                                                        "group flex items-center gap-3 rounded-2xl border-2 border-transparent bg-muted p-3 transition-[border-color,translate,scale] duration-150 ease-out hover:-translate-y-px hover:border-edge",
+                                                        focusRing
+                                                    )}
                                                 >
-                                                    <Icon className="size-5 shrink-0 text-brand-ink" aria-hidden="true" />
-                                                    <span className="flex min-w-0 flex-1 flex-col">
-                                                        <span className="truncate text-sm font-semibold">{r.title}</span>
-                                                        <span className="text-xs text-slate-500">{r.meta}</span>
+                                                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl border-2 border-edge", resourceTones[r.kind])}>
+                                                        <Icon className="size-4.5" aria-hidden="true" />
                                                     </span>
-                                                    <ExternalLink className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                                                    <span className="flex min-w-0 flex-1 flex-col">
+                                                        <span className="line-clamp-2 text-sm font-semibold">{r.title}</span>
+                                                        <span className="text-xs text-muted-foreground">{r.meta}</span>
+                                                    </span>
+                                                    <ExternalLink className="size-4 shrink-0 text-subtle-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
                                                     <span className="sr-only">(opens in a new tab)</span>
                                                 </a>
                                             </li>
@@ -233,8 +254,8 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                                 </ul>
                             </section>
                         ) : (
-                            <section className="rounded-3xl border border-dashed border-slate-300 p-5">
-                                <p className="mt-1 text-sm text-slate-600">No resources for this lesson</p>
+                            <section className="rounded-3xl border-2 border-dashed border-border-strong p-5">
+                                <p className="text-sm text-muted-foreground">No extra resources for this lesson. The lesson has you covered.</p>
                             </section>
                         )}
 
@@ -245,14 +266,14 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
 
             {/* Errors from any action: a failed quiz score, a skip that isn't allowed, etc. */}
             {error && (
-                <p role="alert" className="rounded-2xl bg-coral-soft p-4 text-[15px] text-coral-ink">
+                <p role="alert" className="animate-shake rounded-2xl border-2 border-coral bg-coral-soft p-4 text-[15px] font-medium text-coral-ink">
                     {error}
                 </p>
             )}
 
             {/* Skip: only on the current section, only when the plan allows it */}
             {isCurrent && allowSkipping && (
-                <details className="w-full text-sm text-slate-500 sm:w-auto sm:self-start">
+                <details className="w-full text-sm text-muted-foreground sm:w-auto sm:self-start">
                     <summary className="cursor-pointer underline-offset-2 hover:underline">Skip this section (logged on your plan)</summary>
                     <form action={(form) => run(() => skipSection(section.id, form.get("reason")))} className="mt-3 flex flex-wrap gap-2">
                         <label htmlFor="skip-reason" className="sr-only">
@@ -263,9 +284,9 @@ const LessonFlow = ({ section, allowSkipping, masteryCheck, planHref }: Props) =
                             name="reason"
                             maxLength={300}
                             placeholder="Why skip? (optional)"
-                            className="min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 text-sm text-slate-900"
+                            className={cn(inputClass, "h-11 min-w-0 flex-1")}
                         />
-                        <button type="submit" disabled={pending} className={`${secondaryButton} w-full sm:w-auto`}>
+                        <button type="submit" disabled={pending} className={cn(secondaryButton, "w-full sm:w-auto")}>
                             Skip section
                         </button>
                     </form>

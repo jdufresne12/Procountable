@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { Plus } from "lucide-react"
 import { cn } from "cn"
 import { NAV_ITEMS } from "./nav-items"
+import { punch } from "@/components/ui/button"
 
 const NEW_PLAN = "/your-plans/new"
 
@@ -16,7 +17,7 @@ function isActive(pathname: string, href: string) {
 
 const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
-/** Desktop top-bar link. The active one gets a violet bar on the header's bottom edge. */
+/** Desktop top-bar link. The active one is an ink pill (Punchy). */
 export function TopNavLink({ href, label }: { href: string; label: string }) {
     const active = isActive(usePathname(), href)
     return (
@@ -24,15 +25,12 @@ export function TopNavLink({ href, label }: { href: string; label: string }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-                "relative flex h-11 items-center rounded-xl px-3.5 text-[15px] font-semibold transition-colors duration-150",
+                "flex h-10 items-center rounded-xl px-3.5 text-[15px] font-semibold transition-colors duration-150",
                 focusRing,
-                active ? "text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
             )}
         >
             {label}
-            {active && (
-                <span aria-hidden="true" className="absolute inset-x-3.5 -bottom-[11px] h-[3px] rounded-full bg-brand" />
-            )}
         </Link>
     )
 }
@@ -47,7 +45,7 @@ export function BottomTabs() {
         <nav
             aria-label="Main"
             data-bottom-nav
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-edge bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
         >
             <ul className="mx-auto grid h-16 max-w-md grid-cols-3 items-center px-2">
                 {[dashboard, null, plans].map((item) => {
@@ -59,7 +57,8 @@ export function BottomTabs() {
                                     aria-label="New plan"
                                     aria-current={newActive ? "page" : undefined}
                                     className={cn(
-                                        "flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-pop transition-transform duration-150 ease-out active:scale-95",
+                                        "flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground",
+                                        punch,
                                         focusRing
                                     )}
                                 >
@@ -77,7 +76,7 @@ export function BottomTabs() {
                                 className={cn(
                                     "flex h-12 min-w-20 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors duration-150",
                                     focusRing,
-                                    active ? "text-brand-ink" : "text-muted-foreground"
+                                    active ? "text-foreground" : "text-muted-foreground"
                                 )}
                             >
                                 <Icon className="size-5.5" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />

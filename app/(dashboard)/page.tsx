@@ -2,10 +2,11 @@ import Link from "next/link"
 import { currentUser } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import { z } from "zod"
-import { Sparkles } from "lucide-react"
-import { formatLongDate, getGreeting } from "@/lib/dates"
+import { CalendarCheck, Clock, Sparkles } from "lucide-react"
+import { cn } from "cn"
+import { formatLongDate, formatMinutes, getGreeting } from "@/lib/dates"
 import { getDashboard, type Dashboard as DashboardData } from "@/lib/server/dashboard"
-import { card, primaryButton, secondaryButton } from "@/components/plans/bits"
+import { card, eyebrow, pageTitle, primaryButton, secondaryButton } from "@/components/plans/bits"
 import NeedsAttention from "@/components/dashboard/NeedsAttention"
 import UpNextCard from "@/components/dashboard/UpNextCard"
 import TodayList from "@/components/dashboard/TodayList"
@@ -25,15 +26,42 @@ export default async function Dashboard(props: PageProps<"/">) {
     const { week } = await props.searchParams
     const data = await getDashboard(weekSchema.parse(week ?? 0))
     const now = new Date()
+    const open = data.todaySessions.filter((s) => !s.done)
+    const minutesLeft = open.reduce((sum, s) => sum + s.minutes, 0)
+    const upNextColor = data.upNext ? (data.activePlans.find((p) => p.id === data.upNext?.planId)?.color ?? "violet") : "violet"
 
     return (
-        <main className="page flex flex-col gap-8 py-6 sm:py-8 lg:py-10">
-            <header className="flex flex-col gap-1.5">
-                <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+        <main className="page flex flex-col gap-8 py-6 sm:py-8 lg:gap-10 lg:py-10">
+            <header className="flex flex-col gap-3">
+                <p className={eyebrow}>
+                    {formatLongDate(now, data.timeZone)}
+                </p>
+                <h1 className={cn(pageTitle, "lg:text-display")}>
                     {getGreeting(now, data.timeZone)}
-                    {user.firstName ? `, ${user.firstName}` : ""}
+                    {user.firstName && (
+                        <>
+                            , <span className="highlight">{user.firstName}</span>
+                        </>
+                    )}
                 </h1>
-                <p className="text-[15px] text-slate-500">{formatLongDate(now, data.timeZone)}</p>
+                {data.hasPlans && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                        <span className={sticker}>
+                            <CalendarCheck className="size-4 text-brand-ink" aria-hidden="true" />
+                            {data.todaySessions.length === 0
+                                ? "Rest day"
+                                : open.length === 0
+                                  ? "All done today"
+                                  : `${open.length} session${open.length === 1 ? "" : "s"} today`}
+                        </span>
+                        {minutesLeft > 0 && (
+                            <span className={sticker}>
+                                <Clock className="size-4 text-coral-ink" aria-hidden="true" />
+                                {formatMinutes(minutesLeft)} to go
+                            </span>
+                        )}
+                    </div>
+                )}
             </header>
 
             {!data.hasPlans ? (
@@ -44,7 +72,7 @@ export default async function Dashboard(props: PageProps<"/">) {
 
                     {/* Side by side only when there's room; stacked (Up next first) on phones and tablets */}
                     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                        {data.upNext && <UpNextCard upNext={data.upNext} />}
+                        {data.upNext && <UpNextCard upNext={data.upNext} color={upNextColor} />}
                         <TodayList sessions={data.todaySessions} />
                     </div>
 
@@ -57,20 +85,22 @@ export default async function Dashboard(props: PageProps<"/">) {
     )
 }
 
+const sticker = "inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-edge bg-card px-3 text-sm font-bold"
+
 // No plans yet: the way in (a draft to finish, or a fresh start), what happens next, and a preview of the calendar
 function EmptyDashboard({ draft, today }: { draft: DashboardData["latestDraft"]; today: string }) {
     return (
         <>
-            <section className={`${card} flex flex-col items-start gap-5 p-5 sm:p-8`}>
+            <section className={cn(card, "flex flex-col items-start gap-5 p-5 shadow-hard-lg sm:p-8")}>
                 <div className="flex flex-col gap-2">
                     {/* Icon and heading on one row; the description runs full width below */}
                     <div className="flex items-center gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-white sm:size-12">
+                        <span className="flex size-11 shrink-0 animate-pop-in items-center justify-center rounded-2xl border-2 border-edge bg-sun text-on-bright sm:size-12">
                             <Sparkles className="size-5" aria-hidden="true" />
                         </span>
-                        <h2 className="font-heading text-2xl font-bold">{draft ? "Finish your first plan" : "Start your first plan"}</h2>
+                        <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">{draft ? "Finish your first plan" : "Start your first plan"}</h2>
                     </div>
-                    <p className="max-w-xl text-[15px] text-slate-600">
+                    <p className="max-w-xl text-[15px] text-muted-foreground">
                         {draft ? (
                             <>
                                 You started <strong>{draft.title}</strong>. {draft.stage}.
@@ -91,7 +121,7 @@ function EmptyDashboard({ draft, today }: { draft: DashboardData["latestDraft"];
                     </div>
                 ) : (
                     <>
-                        <Link href="/your-plans/new" className={primaryButton}>
+                        <Link href="/your-plans/new" className={cn(primaryButton, "h-13 px-6 text-base")}>
                             Create a plan
                         </Link>
                         <StarterGoals heading="Or start from an example" />

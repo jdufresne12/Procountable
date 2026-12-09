@@ -3,6 +3,8 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Navbar from "../components/navbar/Navbar";
 import { ClerkProvider, Show } from "@clerk/nextjs";
+import { cookies } from "next/headers";
+import { THEME_COOKIE, parseTheme, systemThemeScript } from "@/lib/theme";
 
 // All three are variable fonts, so no weight list is needed
 const inter = Inter({
@@ -28,20 +30,46 @@ export const metadata: Metadata = {
 // viewport-fit=cover lets the mobile tab bar sit above the home indicator (safe-area insets)
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: "white", // matches the nav bar
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "white" },
+    { media: "(prefers-color-scheme: dark)", color: "black" },
+  ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Clerk's modals read our tokens, so they follow light/dark too
+const clerkAppearance = {
+  variables: {
+    colorPrimary: "var(--primary)",
+    colorPrimaryForeground: "var(--primary-foreground)",
+    colorBackground: "var(--card)",
+    colorForeground: "var(--foreground)",
+    colorMuted: "var(--muted)",
+    colorMutedForeground: "var(--muted-foreground)",
+    colorInput: "var(--card)",
+    colorInputForeground: "var(--foreground)",
+    colorBorder: "var(--border-strong)",
+    colorRing: "var(--ring)",
+    colorNeutral: "var(--foreground)",
+    fontFamily: "var(--font-inter)",
+    borderRadius: "0.75rem",
+  },
+};
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      // The Appearance setting toggles "dark" on the client, so the class can differ from the server's
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} h-full antialiased ${theme === "dark" ? "dark" : ""}`}
     >
+      <head>
+        {theme === "system" && <script dangerouslySetInnerHTML={{ __html: systemThemeScript }} />}
+      </head>
       <body className="flex min-h-full flex-col">
-        <ClerkProvider
-          appearance={{ variables: { colorPrimary: "var(--primary)", fontFamily: "var(--font-inter)", borderRadius: "0.75rem" } }}
-          afterSignOutUrl="/sign-in"
-        >
+        <ClerkProvider appearance={clerkAppearance} afterSignOutUrl="/sign-in">
           <Show when={"signed-in"}>
             <Navbar />
           </Show>

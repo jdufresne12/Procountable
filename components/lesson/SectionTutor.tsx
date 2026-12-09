@@ -4,7 +4,9 @@ import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
 import { useEffect, useRef, useState } from "react"
 import { Send, Sparkles } from "lucide-react"
+import { cn } from "cn"
 import { card, focusRing } from "@/components/plans/bits"
+import { buttonVariants } from "@/components/ui/button"
 import { ChatMarkdown } from "@/components/new-plan/ChatMarkdown"
 
 type Props = {
@@ -40,21 +42,21 @@ export default function SectionTutor({ sectionId, sectionTitle }: Props) {
     }, [messages])
 
     return (
-        <section aria-labelledby="tutor-heading" className={`${card} flex flex-col gap-3.5 p-5`}>
+        <section aria-labelledby="tutor-heading" className={cn(card, "flex flex-col gap-3.5 p-5")}>
             <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border-2 border-edge bg-sun text-on-bright">
                     <Sparkles className="size-4.5" aria-hidden="true" />
                 </span>
                 <div>
                     <h2 id="tutor-heading" className="font-heading text-lg font-bold">
                         Section tutor
                     </h2>
-                    <p className="text-xs text-slate-500">Knows this lesson and your quiz misses</p>
+                    <p className="text-xs text-muted-foreground">Knows this lesson and your quiz misses</p>
                 </div>
             </div>
 
             <div ref={listRef} aria-live="polite" className="flex max-h-96 flex-col gap-2.5 overflow-y-auto">
-                <p className="rounded-2xl rounded-tl-sm bg-slate-100 p-3 text-sm leading-relaxed">
+                <p className="rounded-2xl rounded-tl-sm bg-muted p-3 text-sm leading-relaxed">
                     Stuck on something in {sectionTitle}? Ask me to explain it another way or give you an extra example.
                 </p>
                 {messages.map((m) => (
@@ -62,8 +64,8 @@ export default function SectionTutor({ sectionId, sectionTitle }: Props) {
                         key={m.id}
                         className={
                             m.role === "user"
-                                ? "max-w-[85%] self-end rounded-2xl rounded-tr-sm bg-brand p-3 text-sm whitespace-pre-wrap wrap-break-word text-white"
-                                : "rounded-2xl rounded-tl-sm bg-slate-100 p-3 text-sm leading-relaxed wrap-break-word"
+                                ? "max-w-[85%] animate-rise-in self-end rounded-2xl rounded-tr-sm bg-primary p-3 text-sm whitespace-pre-wrap wrap-break-word text-primary-foreground"
+                                : "rounded-2xl rounded-tl-sm bg-muted p-3 text-sm leading-relaxed wrap-break-word"
                         }
                     >
                         {m.parts.map((part, i) =>
@@ -71,7 +73,10 @@ export default function SectionTutor({ sectionId, sectionTitle }: Props) {
                         )}
                     </div>
                 ))}
-                {status === "submitted" && <p className="text-xs text-slate-500">Thinking…</p>}
+                {status === "submitted" && <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <span className="size-1.5 animate-pulse rounded-full bg-current" />
+                        Thinking…
+                    </p>}
                 {error && (
                     <p role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">
                         The tutor couldn&apos;t reply. Try again.
@@ -84,7 +89,7 @@ export default function SectionTutor({ sectionId, sectionTitle }: Props) {
                     e.preventDefault()
                     send()
                 }}
-                className="flex gap-2 rounded-2xl border-2 border-slate-200 p-1.5"
+                className="flex gap-2 rounded-2xl border-2 border-input bg-card p-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-edge focus-within:shadow-hard-sm"
             >
                 <label htmlFor="tutor-input" className="sr-only">
                     Ask the tutor
@@ -104,7 +109,7 @@ export default function SectionTutor({ sectionId, sectionTitle }: Props) {
                     type="submit"
                     aria-label="Send"
                     disabled={!input.trim() || busy}
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white disabled:bg-slate-200 disabled:text-slate-500 ${focusRing}`}
+                    className={cn(buttonVariants({ size: "icon-sm" }), "size-10 pointer-coarse:size-11", focusRing)}
                 >
                     <Send className="size-4" aria-hidden="true" />
                 </button>

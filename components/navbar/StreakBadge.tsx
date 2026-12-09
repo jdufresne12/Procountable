@@ -16,8 +16,8 @@ export default function StreakBadge({ count, doneToday }: Props) {
         <span
             title={label}
             className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap tabular-nums",
-                lit ? "bg-sun-soft text-sun-ink" : "bg-foreground/[0.05] text-muted-foreground"
+                "inline-flex h-9 items-center gap-1.5 rounded-full border-2 px-3 text-sm font-bold whitespace-nowrap tabular-nums",
+                lit ? "border-edge bg-sun text-on-bright" : count > 0 ? "border-edge bg-card text-foreground" : "border-dashed border-border-strong text-muted-foreground"
             )}
         >
             <Flame

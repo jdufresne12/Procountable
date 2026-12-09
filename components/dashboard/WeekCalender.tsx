@@ -1,13 +1,16 @@
 import Link from "next/link"
 import { Check, ChevronLeft, ChevronRight } from "lucide-react"
 import { formatMinutes, formatWeekRange } from "@/lib/dates"
-import { planColorClasses } from "@/lib/plan-colors"
+import { cn } from "cn"
+import { PLAN_COLOR_STYLES } from "@/lib/plan-colors"
 import { stepNames, type DashboardSession, type DashboardWeek } from "@/lib/server/dashboard"
+import { buttonVariants } from "@/components/ui/button"
+import { cardBase } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
 
 const weekdayLabels: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" }
 
-const navButton =
-    "flex h-11 items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+const navButton = buttonVariants({ variant: "secondary", size: "icon" })
 
 // Week navigation is plain links (?week=-1 / ?week=1), so this stays a server component
 const weekHref = (offset: number) => (offset === 0 ? "/" : `/?week=${offset}`)
@@ -18,10 +21,10 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
     const percent = planned ? Math.round((done / planned) * 100) : 0
 
     return (
-        <section aria-labelledby="week-heading" className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-4 sm:gap-5 sm:p-6">
+        <section aria-labelledby="week-heading" className={cn(cardBase, "flex flex-col gap-4 p-4 sm:gap-5 sm:p-6")}>
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h2 id="week-heading" className="font-heading text-[22px] font-bold">
+                    <h2 id="week-heading" className="font-heading text-2xl font-bold tracking-tight">
                         {formatWeekRange(week.monday)}
                     </h2>
                     {!preview && (
@@ -30,7 +33,7 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
                                 <ChevronLeft className="size-4.5" aria-hidden="true" />
                             </Link>
                             {week.offset !== 0 && (
-                                <Link href="/" className={navButton} scroll={false}>
+                                <Link href="/" className={buttonVariants({ variant: "secondary" })} scroll={false}>
                                     This week
                                 </Link>
                             )}
@@ -42,22 +45,20 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
                 </div>
 
                 {planned > 0 && (
-                    <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:min-w-60">
-                        <span className="text-[13px] text-slate-600">
-                            {formatMinutes(done)} of {formatMinutes(planned)} done this week
+                    <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:min-w-64">
+                        <span className="text-sm text-muted-foreground">
+                            <span className="font-bold text-foreground">{formatMinutes(done)}</span> of {formatMinutes(planned)} done this week
                         </span>
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-                            <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
-                        </div>
+                        <Progress value={percent} label="This week's progress" fillClassName="bg-mint" />
                     </div>
                 )}
             </div>
 
             {week.legend.length > 1 && (
-                <ul className="flex flex-wrap gap-3.5 text-[13px] text-slate-700">
+                <ul className="flex flex-wrap gap-2 text-sm">
                     {week.legend.map((plan) => (
-                        <li key={plan.id} className="inline-flex items-center gap-1.5">
-                            <span className={`size-3 rounded ${planColorClasses[plan.color].swatch}`} aria-hidden="true" />
+                        <li key={plan.id} className="inline-flex h-7 items-center gap-1.5 rounded-full border-2 border-edge bg-card px-2.5 text-xs font-bold">
+                            <span className={cn("size-2.5 rounded-full", PLAN_COLOR_STYLES[plan.color].solid)} aria-hidden="true" />
                             {plan.name}
                         </li>
                     ))}
@@ -66,7 +67,7 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
 
             <div className="relative">
                 {preview && (
-                    <p className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[90%] -translate-y-1/2 rounded-2xl bg-slate-950 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">
+                    <p className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[90%] -translate-y-1/2 rounded-2xl border-2 border-edge bg-sun px-4 py-3 text-center text-sm font-bold text-on-bright shadow-hard">
                         Your study sessions land here once you commit a plan
                     </p>
                 )}
@@ -78,15 +79,15 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
                             <li
                                 key={day.date}
                                 aria-current={day.isToday ? "date" : undefined}
-                                className={`flex gap-3 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
+                                className={cn("flex gap-3 rounded-2xl border-2 p-3", day.isToday ? "border-edge bg-brand-soft" : "border-transparent bg-muted")}
                             >
                                 <div className="flex w-11 shrink-0 flex-col items-center pt-0.5">
-                                    <span className="text-xs font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
-                                    <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
+                                    <span className="text-xs font-semibold text-muted-foreground">{weekdayLabels[day.weekday]}</span>
+                                    <span className={cn("font-heading text-xl font-bold", day.isToday && "text-brand-ink")}>{day.dayNumber}</span>
                                 </div>
                                 <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
                                     {day.sessions.length === 0 ? (
-                                        <span className="text-sm text-slate-400">No sessions</span>
+                                        <span className="text-sm text-subtle-foreground">Rest day</span>
                                     ) : (
                                         day.sessions.map((s) => <SessionChip key={s.key} session={s} />)
                                     )}
@@ -101,11 +102,11 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
                             <li
                                 key={day.date}
                                 aria-current={day.isToday ? "date" : undefined}
-                                className={`flex min-h-42.5 min-w-0 flex-col gap-2 rounded-2xl border-2 p-3 ${day.isToday ? "border-brand bg-white" : "border-transparent bg-slate-50"}`}
+                                className={cn("flex min-h-42.5 min-w-0 flex-col gap-2 rounded-2xl border-2 p-2.5", day.isToday ? "border-edge bg-brand-soft" : "border-transparent bg-muted")}
                             >
                                 <div className="flex items-baseline justify-between">
-                                    <span className="text-[13px] font-semibold text-slate-500">{weekdayLabels[day.weekday]}</span>
-                                    <span className={`font-heading text-xl font-bold ${day.isToday ? "text-brand-ink" : "text-slate-950"}`}>{day.dayNumber}</span>
+                                    <span className="text-[13px] font-semibold text-muted-foreground">{weekdayLabels[day.weekday]}</span>
+                                    <span className={cn("font-heading text-xl font-bold", day.isToday && "text-brand-ink")}>{day.dayNumber}</span>
                                 </div>
                                 {day.sessions.map((s) => (
                                     <SessionChip key={s.key} session={s} />
@@ -119,25 +120,39 @@ const WeekCalendar = ({ week, preview = false }: { week: DashboardWeek; preview?
     )
 }
 
-// One plan-coloured session; links to its section unless that section is still locked
+// One plan-coloured session; links to its section unless that section is still locked.
+// To do: solid plan colour. Done: the plan's tint with a mint check stamp (finished work is
+// celebrated, never crossed out).
 function SessionChip({ session: s }: { session: DashboardSession }) {
-    const chip = `block rounded-lg px-2.5 py-2 text-[13px] leading-snug ${planColorClasses[s.color].chip} ${s.done ? "opacity-60" : ""}`
+    const c = PLAN_COLOR_STYLES[s.color]
+    const chip = cn(
+        "relative block rounded-xl border-2 border-edge px-2.5 py-2 text-[13px] leading-snug",
+        s.done ? cn(c.soft, c.ink) : cn(c.solid, c.fg)
+    )
     const body = (
         <>
-            <span className={`block font-semibold wrap-break-word ${s.done ? "line-through" : ""}`}>{s.sectionTitle}</span>
-            <span className="flex items-center gap-1 text-xs opacity-80">
-                {s.done && <Check className="size-3" strokeWidth={3} aria-hidden="true" />}
+            <span className="block pr-5 font-semibold wrap-break-word">{s.sectionTitle}</span>
+            <span className="block text-xs opacity-85">
                 {stepNames[s.step]} · {formatMinutes(s.minutes)}
-                {s.done && <span className="sr-only">(done)</span>}
             </span>
+            {s.done && (
+                <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full border-2 border-edge bg-mint text-on-bright">
+                    <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
+                    <span className="sr-only">(done)</span>
+                </span>
+            )}
         </>
     )
     return s.href ? (
-        <Link href={s.href} className={`${chip} hover:brightness-95`} title={s.planName}>
+        <Link
+            href={s.href}
+            className={cn(chip, "transition-transform duration-150 ease-out hover:-translate-y-0.5 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}
+            title={s.planName}
+        >
             {body}
         </Link>
     ) : (
-        <div className={chip} title={`${s.planName} (locked)`}>
+        <div className={cn(chip, "opacity-60")} title={`${s.planName} (locked)`}>
             {body}
         </div>
     )

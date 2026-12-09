@@ -69,7 +69,7 @@ function inline(text: string): ReactNode[] {
         const key = out.length
         if (m[1] !== undefined) out.push(<strong key={key}>{inline(m[1])}</strong>)
         else if (m[2] !== undefined) out.push(<em key={key}>{m[2]}</em>)
-        else out.push(<code key={key} className="rounded bg-slate-200 px-1 py-0.5 text-[0.9em]">{m[3]}</code>)
+        else out.push(<code key={key} className="rounded bg-foreground/10 px-1 py-0.5 font-mono text-[0.85em]">{m[3]}</code>)
         last = m.index + m[0].length
     }
     if (last < text.length) out.push(text.slice(last))

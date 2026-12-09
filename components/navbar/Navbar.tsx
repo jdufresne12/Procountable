@@ -1,6 +1,4 @@
 import Link from "next/link"
-import Image from "next/image"
-import { UserButton } from "@clerk/nextjs"
 import { Plus } from "lucide-react"
 import { cn } from "cn"
 import { getStreak } from "@/lib/server/streak"
@@ -8,6 +6,8 @@ import { buttonVariants } from "@/components/ui/button"
 import { BottomTabs, TopNavLink } from "./NavLink"
 import { NAV_ITEMS } from "./nav-items"
 import StreakBadge from "./StreakBadge"
+import Logo from "@/components/brand/Logo"
+import AccountMenu from "./AccountMenu"
 
 const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
@@ -18,10 +18,10 @@ export default async function Navbar() {
 
     return (
         <>
-            <header className="sticky top-0 z-40 border-b border-border bg-card/85 backdrop-blur-lg">
+            <header className="sticky top-0 z-40 border-b-2 border-edge bg-card/90 backdrop-blur-lg">
                 <div className="page flex h-16 items-center gap-2">
-                    <Link href="/" aria-label="Procountable home" className={`mr-3 flex shrink-0 rounded-xl ${focusRing}`}>
-                        <Image src="/logo-full.svg" alt="" width={144} height={32} priority className="h-8 w-auto" />
+                    <Link href="/" aria-label="Procountable home" className={`mr-3 flex shrink-0 rounded-xl text-foreground ${focusRing}`}>
+                        <Logo />
                     </Link>
 
                     <nav aria-label="Main" className="hidden md:block">
@@ -41,8 +41,8 @@ export default async function Navbar() {
                             New plan
                         </Link>
                         {/* 44px hit area around Clerk's 36px avatar */}
-                        <div className="flex size-11 items-center justify-center">
-                            <UserButton appearance={{ elements: { avatarBox: "size-9" } }} />
+                        <div className="flex size-11 items-center justify-center [&_.cl-avatarBox]:ring-2 [&_.cl-avatarBox]:ring-edge">
+                            <AccountMenu />
                         </div>
                     </div>
                 </div>

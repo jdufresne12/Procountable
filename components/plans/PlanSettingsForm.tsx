@@ -79,7 +79,7 @@ const PlanSettingsForm = ({ planId, name: initialName, color: initialColor, rule
                                         className="peer sr-only"
                                     />
                                     <span
-                                        className={`flex size-11 items-center justify-center rounded-full ring-offset-2 ring-offset-card transition-[transform,box-shadow] duration-150 ease-out group-hover:scale-105 group-active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring ${c.solid} ${c.fg} ${selected ? `ring-[3px] ${c.ring}` : ""}`}
+                                        className={`flex size-11 items-center justify-center rounded-full ring-offset-2 ring-offset-card transition-[translate,scale,box-shadow] duration-150 ease-out group-hover:scale-105 group-active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring ${c.solid} ${c.fg} ${selected ? `ring-[3px] ${c.ring}` : ""}`}
                                         aria-hidden="true"
                                     >
                                         {selected && <Check className="size-5 animate-pop-in" strokeWidth={3} />}
@@ -95,7 +95,7 @@ const PlanSettingsForm = ({ planId, name: initialName, color: initialColor, rule
                     {/* Live preview: how the plan's card will look */}
                     <div
                         aria-hidden="true"
-                        className={`flex min-w-0 flex-1 flex-col gap-3 rounded-2xl p-4 transition-colors duration-200 sm:max-w-64 ${PLAN_COLOR_STYLES[color].soft}`}
+                        className={`flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border-2 border-edge p-4 transition-colors duration-200 sm:max-w-64 ${PLAN_COLOR_STYLES[color].soft}`}
                     >
                         <div className="flex items-center gap-2">
                             <span className={`size-3 shrink-0 rounded-full ${PLAN_COLOR_STYLES[color].solid}`} />

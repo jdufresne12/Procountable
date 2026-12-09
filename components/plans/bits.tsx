@@ -18,7 +18,12 @@ export const primaryButton = buttonVariants()
 export const darkButton = buttonVariants({ variant: "ink" })
 export const secondaryButton = buttonVariants({ variant: "secondary" })
 /** Small mono label above a heading ("SECTION 2 OF 4") */
-export const eyebrow = "font-mono text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase"
+export const eyebrow = "font-mono text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase"
+/** A shimmering placeholder block (loading states). Size and shape it with extra classes. */
+export const skeleton =
+    "block animate-shimmer rounded-full bg-[linear-gradient(90deg,var(--color-muted)_25%,var(--color-border)_50%,var(--color-muted)_75%)] bg-[length:200%_100%]"
+/** Every page's h1. Wide pages add lg:text-display for the full display size. */
+export const pageTitle = "font-heading text-[2.25rem] leading-[1.05] font-bold tracking-tight wrap-break-word sm:text-display-sm"
 
 export function PlanSwatch({ color, className = "size-3" }: { color: PlanColor; className?: string }) {
     return <span className={`shrink-0 rounded-full ${planColorClasses[color].solid} ${className}`} aria-hidden="true" />
@@ -39,7 +44,7 @@ export function PlanStatusBadge({ lifecycle, schedule, daysBehind }: PlanSummary
     )
 }
 
-export function ProgressBar({ value, color, className = "h-2.5" }: { value: number; color: PlanColor; className?: string }) {
+export function ProgressBar({ value, color, className }: { value: number; color: PlanColor; className?: string }) {
     return <Progress value={value} label="Plan progress" className={className} fillClassName={planColorClasses[color].bar} />
 }
 
@@ -48,19 +53,20 @@ export function SectionMark({ status, size = "md" }: { status: StepState; size?:
     const box = size === "lg" ? "size-9" : "size-6"
     if (status === "done")
         return (
-            <span className={`flex ${box} shrink-0 items-center justify-center rounded-full bg-mint text-foreground`}>
+            <span className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 border-edge bg-mint text-on-bright`}>
                 <Check className={size === "lg" ? "size-4.5" : "size-3.5"} strokeWidth={3} aria-hidden="true" />
                 <span className="sr-only">Done</span>
             </span>
         )
     if (status === "current")
         return (
-            <span className={`${box} shrink-0 rounded-full border-[6px] border-brand bg-card`}>
+            <span className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 border-edge bg-primary`}>
+                <span className="size-2.5 rounded-full bg-primary-foreground" aria-hidden="true" />
                 <span className="sr-only">In progress</span>
             </span>
         )
     return (
-        <span className={`flex ${box} shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-subtle-foreground`}>
+        <span className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border-strong bg-background text-subtle-foreground`}>
             <Lock className={size === "lg" ? "size-4" : "size-3.5"} aria-hidden="true" />
             <span className="sr-only">Locked</span>
         </span>

@@ -5,7 +5,9 @@ import { DefaultChatTransport, type UIMessage } from "ai"
 import { useEffect, useRef, useState } from "react"
 import { ArrowUp } from "lucide-react"
 import { ChatMarkdown } from "@/components/new-plan/ChatMarkdown"
+import { cn } from "cn"
 import { focusRing, primaryButton } from "@/components/plans/bits"
+import { buttonVariants } from "@/components/ui/button"
 import { countAnswers, interviewLength, START_MESSAGE } from "@/lib/plans/mastery"
 
 type Props = {
@@ -56,11 +58,11 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
     if (!started)
         return (
             <div className="flex flex-col items-start gap-3">
-                <p className="text-[15px] text-slate-600">
+                <p className="text-[15px] text-muted-foreground">
                     {total} questions, about 10 minutes. Answer in your own words; there are no hints during the interview. You&apos;ll
                     get a rating for each goal at the end.
                 </p>
-                <button type="button" onClick={() => send(START_MESSAGE)} disabled={busy} className={`${primaryButton} w-full sm:w-auto`}>
+                <button type="button" onClick={() => send(START_MESSAGE)} disabled={busy} className={cn(primaryButton, "h-13 w-full px-6 text-base sm:w-auto")}>
                     Start interview
                 </button>
                 {error && (
@@ -79,7 +81,7 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
                 </span>
                 <div className="flex w-32 gap-1.5" aria-hidden="true">
                     {Array.from({ length: total }, (_, i) => (
-                        <span key={i} className={`h-2 flex-1 rounded-full ${i < answered ? "bg-brand" : "bg-slate-200"}`} />
+                        <span key={i} className={cn("h-3 flex-1 rounded-full border-2 transition-colors duration-200", i < answered ? "border-edge bg-primary" : "border-transparent bg-muted")} />
                     ))}
                 </div>
             </div>
@@ -90,8 +92,8 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
                         key={m.id}
                         className={
                             m.role === "user"
-                                ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 text-[15px] whitespace-pre-wrap wrap-break-word text-white"
-                                : "max-w-[92%] self-start rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-[15px] wrap-break-word"
+                                ? "max-w-[85%] animate-rise-in self-end rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-[15px] whitespace-pre-wrap wrap-break-word text-primary-foreground"
+                                : "max-w-[92%] self-start rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5 text-[15px] wrap-break-word"
                         }
                     >
                         {m.parts.map((part, i) =>
@@ -99,7 +101,10 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
                         )}
                     </div>
                 ))}
-                {status === "submitted" && <p className="text-sm text-slate-500">Thinking…</p>}
+                {status === "submitted" && <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <span className="size-1.5 animate-pulse rounded-full bg-current" />
+                        Thinking…
+                    </p>}
                 {error && (
                     <p role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">
                         That message didn&apos;t go through. Reload the page to see what was saved, then try again.
@@ -108,7 +113,7 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
             </div>
 
             {over ? (
-                <button type="button" onClick={onFinish} disabled={finishing || busy} className={`${primaryButton} w-full sm:w-auto sm:self-start`}>
+                <button type="button" onClick={onFinish} disabled={finishing || busy} className={cn(primaryButton, "h-13 w-full px-6 text-base sm:w-auto sm:self-start")}>
                     {finishing ? "Grading your answers…" : "Finish and get results"}
                 </button>
             ) : (
@@ -117,7 +122,7 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
                         e.preventDefault()
                         send(input)
                     }}
-                    className="flex items-end gap-2 rounded-xl border-2 border-brand bg-white py-1.5 pr-1.5 pl-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand"
+                    className="flex items-end gap-2 rounded-2xl border-2 border-input bg-card py-1.5 pr-1.5 pl-3 transition-[border-color,box-shadow] duration-150 focus-within:border-edge focus-within:shadow-hard-sm"
                 >
                     <label htmlFor="check-input" className="sr-only">
                         Your answer
@@ -142,7 +147,7 @@ export default function MasteryInterview({ sectionId, objectives, initialMessage
                         type="submit"
                         aria-label="Send answer"
                         disabled={!input.trim() || busy}
-                        className={`flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-ink disabled:bg-slate-200 disabled:text-slate-500 ${focusRing}`}
+                        className={cn(buttonVariants({ size: "icon-sm" }), focusRing)}
                     >
                         <ArrowUp className="size-5" aria-hidden="true" />
                     </button>
